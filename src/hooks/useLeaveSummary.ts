@@ -3,7 +3,7 @@ import { getLeaveSummaryByNip } from '@/services/api'
 import type { LeaveRecord } from '@/types/leave'
 
 /** Tahun berjalan yang dipakai untuk label N-2/N-1/N di "Ringkasan Cuti". */
-export const TAHUN_BERJALAN = 2026
+export const TAHUN_BERJALAN = new Date().getFullYear()
 
 interface UseLeaveSummaryResult {
   record: LeaveRecord | null
@@ -20,7 +20,10 @@ interface UseLeaveSummaryResult {
  * komponen UI dari nilai yang dikembalikan hook ini (lihat
  * docs/data-mapping.md § 6 untuk asumsi lengkap).
  */
-export function useLeaveSummary(nip: string | undefined): UseLeaveSummaryResult {
+export function useLeaveSummary(
+  nip: string | undefined,
+  nama?: string,
+): UseLeaveSummaryResult {
   const [record, setRecord] = useState<LeaveRecord | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -37,7 +40,7 @@ export function useLeaveSummary(nip: string | undefined): UseLeaveSummaryResult 
     setIsLoading(true)
     setError(null)
 
-    getLeaveSummaryByNip(nip)
+    getLeaveSummaryByNip(nip, nama)
       .then((data) => {
         if (!isActive) return
         setRecord(data ?? null)
@@ -54,7 +57,7 @@ export function useLeaveSummary(nip: string | undefined): UseLeaveSummaryResult 
     return () => {
       isActive = false
     }
-  }, [nip])
+  }, [nip, nama])
 
   return { record, isLoading, error, notFound: !isLoading && !error && !record }
 }

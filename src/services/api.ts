@@ -165,8 +165,15 @@ export async function searchEmployees(query: string): Promise<EmployeeListItem[]
   return results.map(toEmployeeListItem)
 }
 
-export async function getEmployeeByNip(nip: string): Promise<Employee | undefined> {
+export async function getEmployeeByNip(nip: string, nama?: string): Promise<Employee | undefined> {
   const employees = await getRawEmployeesByScope('all')
+  if (nama) {
+    const exact = employees.find(
+      (e) => e.nama === nama && (nip === '-' || !nip ? true : e.nip === nip),
+    )
+    if (exact) return exact
+  }
+  if (nip === '-' || !nip) return undefined
   return employees.find((e) => e.nip === nip)
 }
 
@@ -193,8 +200,15 @@ export async function getLeaveRecords(options?: { forceRefresh?: boolean }): Pro
  * komponen pemanggil wajib menangani kondisi ini (lihat § 5 CLAUDE.md
  * & docs/data-mapping.md § 6).
  */
-export async function getLeaveSummaryByNip(nip: string): Promise<LeaveRecord | undefined> {
+export async function getLeaveSummaryByNip(nip: string, nama?: string): Promise<LeaveRecord | undefined> {
   const records = await getRawLeaveRecords()
+  if (nama) {
+    const exact = records.find(
+      (r) => r.nama === nama && (nip === '-' || !nip ? true : r.nip === nip),
+    )
+    if (exact) return exact
+  }
+  if (nip === '-' || !nip) return undefined
   return records.find((r) => r.nip === nip)
 }
 

@@ -240,7 +240,7 @@ export async function getRemoteUptEmployees(): Promise<Employee[]> {
 export async function getRemoteLeaveRecords(): Promise<LeaveRecord[]> {
   const rows = await fetchLeave()
 
-  const byNip = new Map<string, LeaveRecord>()
+  const byKey = new Map<string, LeaveRecord>()
   for (const row of rows) {
     const yearValue: LeaveYearValue = {
       tahun: row.tahun,
@@ -249,13 +249,15 @@ export async function getRemoteLeaveRecords(): Promise<LeaveRecord[]> {
       n: row.n,
     }
 
-    const existing = byNip.get(row.nip)
+    // Gabungkan dengan nama agar pegawai dengan NIP '-' atau kosong tidak tertimpa satu sama lain
+    const key = `${row.nip || '-'}::${row.nama}`
+    const existing = byKey.get(key)
     if (existing) {
       existing.nilaiTahunan.push(yearValue)
       continue
     }
 
-    byNip.set(row.nip, {
+    byKey.set(key, {
       nip: row.nip,
       nama: row.nama,
       unitKerja: row.unitKerja ?? '',
@@ -263,5 +265,5 @@ export async function getRemoteLeaveRecords(): Promise<LeaveRecord[]> {
     })
   }
 
-  return Array.from(byNip.values())
+  return Array.from(byKey.values())
 }

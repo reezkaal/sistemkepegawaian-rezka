@@ -14,7 +14,7 @@
  * Aturan: field kosong/undefined → "-". Tidak ada data yang dikarang.
  */
 
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom'
 import { ArrowLeft, User } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -34,9 +34,22 @@ import { useAuth } from '@/hooks/useAuth'
 
 function BackButton() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { role } = useAuth()
-  const backTo = role === 'user' ? '/dashboard' : '/pegawai'
-  const label = role === 'user' ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Pegawai'
+  const from = (location.state as { from?: string } | null)?.from
+
+  let backTo = role === 'user' ? '/dashboard' : '/pegawai'
+  let label = role === 'user' ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Pegawai'
+
+  if (role !== 'user') {
+    if (from === '/pegawai-upt') {
+      backTo = '/pegawai-upt'
+      label = 'Kembali ke Pegawai UPT'
+    } else if (from === '/dashboard') {
+      backTo = '/dashboard'
+      label = 'Kembali ke Dashboard'
+    }
+  }
 
   return (
     <Button type="button" variant="outline" onClick={() => navigate(backTo)}>
@@ -44,6 +57,12 @@ function BackButton() {
       {label}
     </Button>
   )
+}
+
+function statusKepegawaianTone(status: string): 'secondary' | 'success' | 'warning' {
+  if (status === 'PNS' || status === 'CPNS') return 'secondary'
+  if (status === 'PPPK' || status === 'PPPK PARUH WAKTU') return 'success'
+  return 'warning'
 }
 
 // ─── Loading skeleton ─────────────────────────────────────────────────────────
@@ -71,9 +90,11 @@ function LoadingSkeleton() {
 
 export default function EmployeeDetail() {
   const { nip } = useParams<{ nip: string }>()
+  const [searchParams] = useSearchParams()
+  const namaParam = searchParams.get('nama') ?? undefined
   const { user, role } = useAuth()
-  const { employee, isLoading, error, notFound } = useEmployeeDetail(nip)
-  const leaveSummary = useLeaveSummary(nip)
+  const { employee, isLoading, error, notFound } = useEmployeeDetail(nip, namaParam)
+  const leaveSummary = useLeaveSummary(nip, namaParam)
 
   // Pengguna biasa (role: user) hanya dapat melihat detail dirinya sendiri
   if (role === 'user' && user?.nip && nip && user.nip !== nip) {
@@ -154,8 +175,10 @@ export default function EmployeeDetail() {
             <Badge tone={employee.statusAktif ? 'success' : 'muted'}>
               {employee.statusAktif ? 'Aktif' : 'Tidak Aktif'}
             </Badge>
-            <Badge tone={employee.statusKepegawaian === 'PNS' ? 'secondary' : 'success'}>
-              {employee.statusKepegawaian || 'OS'}
+            <Badge tone={statusKepegawaianTone(employee.statusKepegawaian)}>
+              {employee.statusKepegawaian && employee.statusKepegawaian !== '-'
+                ? employee.statusKepegawaian
+                : 'OS'}
             </Badge>
           </div>
         </CardHeader>

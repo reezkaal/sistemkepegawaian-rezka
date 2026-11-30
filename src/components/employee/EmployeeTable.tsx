@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { Users, ArrowUp, ArrowDown, ArrowUpDown, ArrowRight, LayoutGrid, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -73,6 +73,11 @@ function EmployeeRowSkeleton() {
   )
 }
 
+function employeeDetailPath(employee: EmployeeListItem): string {
+  const nipSegment = encodeURIComponent(employee.nip || '-')
+  return `/pegawai/${nipSegment}?nama=${encodeURIComponent(employee.nama)}`
+}
+
 export default function EmployeeTable({
   items,
   isLoading,
@@ -81,6 +86,7 @@ export default function EmployeeTable({
   onToggleNamaSort,
 }: EmployeeTableProps) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [mobileView, setMobileView] = useState<'card' | 'table'>('card')
 
   return (
@@ -174,7 +180,7 @@ export default function EmployeeTable({
               const aktifLabel = formatAktifLabel(employee)
               return (
                 <div
-                  key={`${employee.nip || 'no-nip'}-${employee.nama}`}
+                  key={`${employee.nip || 'no-nip'}-${employee.nama}-${employee.satker}`}
                   className="space-y-3 p-4 transition-colors hover:bg-primary-soft/30"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -222,7 +228,7 @@ export default function EmployeeTable({
                       variant="outline"
                       size="sm"
                       className="shrink-0"
-                      onClick={() => navigate(`/pegawai/${employee.nip}`)}
+                      onClick={() => navigate(employeeDetailPath(employee), { state: { from: location.pathname } })}
                     >
                       Detail
                       <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -306,7 +312,7 @@ export default function EmployeeTable({
                 // dengan Nama (unik di seluruh data DUK) supaya React tidak
                 // salah mencocokkan/duplikasi baris saat urutan berubah
                 // (sorting Nama A-Z/Z-A/default).
-                key={`${employee.nip || 'no-nip'}-${employee.nama}`}
+                key={`${employee.nip || 'no-nip'}-${employee.nama}-${employee.satker}`}
                 className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
               >
                 <td className="px-4 py-3">
@@ -350,7 +356,7 @@ export default function EmployeeTable({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/pegawai/${employee.nip}`)}
+                    onClick={() => navigate(employeeDetailPath(employee), { state: { from: location.pathname } })}
                   >
                     Detail
                     <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />

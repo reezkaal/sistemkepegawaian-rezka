@@ -61,7 +61,7 @@ export default function EmployeeQuickSearch() {
           <ul className="divide-y divide-border">
             {results.map((employee) => (
               <li
-                key={employee.nip}
+                key={`${employee.nip || 'no-nip'}-${employee.nama}-${employee.satker}`}
                 className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-secondary"
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -77,7 +77,12 @@ export default function EmployeeQuickSearch() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => navigate(`/pegawai/${employee.nip}`)}
+                  onClick={() =>
+                    navigate(
+                      `/pegawai/${encodeURIComponent(employee.nip || '-')}?nama=${encodeURIComponent(employee.nama)}`,
+                      { state: { from: '/dashboard' } },
+                    )
+                  }
                 >
                   Lihat Detail
                 </Button>

@@ -14,7 +14,10 @@ interface UseEmployeeDetailResult {
  * Data untuk halaman Detail Pegawai (Checkpoint 3B).
  * Mengikuti arsitektur UI -> Hook -> Service -> Mock Data.
  */
-export function useEmployeeDetail(nip: string | undefined): UseEmployeeDetailResult {
+export function useEmployeeDetail(
+  nip: string | undefined,
+  nama?: string,
+): UseEmployeeDetailResult {
   const [employee, setEmployee] = useState<Employee | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +34,7 @@ export function useEmployeeDetail(nip: string | undefined): UseEmployeeDetailRes
     setIsLoading(true)
     setError(null)
 
-    getEmployeeByNip(nip)
+    getEmployeeByNip(nip, nama)
       .then((data) => {
         if (!isActive) return
         setEmployee(data ?? null)
@@ -48,7 +51,7 @@ export function useEmployeeDetail(nip: string | undefined): UseEmployeeDetailRes
     return () => {
       isActive = false
     }
-  }, [nip])
+  }, [nip, nama])
 
   return { employee, isLoading, error, notFound: !isLoading && !error && !employee }
 }
