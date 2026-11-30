@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
+  Building2,
   CalendarDays,
   FileText,
   UserCog,
@@ -25,7 +26,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/pegawai', label: 'Pegawai', icon: Users, roles: ['superadmin', 'admin'] },
+  { to: '/pegawai', label: 'Pegawai PPSDMPU', icon: Users, roles: ['superadmin', 'admin'] },
+  { to: '/pegawai-upt', label: 'Pegawai UPT', icon: Building2, roles: ['superadmin', 'admin'] },
   { to: '/cuti', label: 'Cuti', icon: CalendarDays },
   { to: '/persuratan', label: 'Persuratan', icon: FileText, roles: ['superadmin', 'admin'] },
 ]

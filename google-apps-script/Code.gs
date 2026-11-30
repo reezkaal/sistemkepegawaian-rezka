@@ -44,6 +44,10 @@
 var SPREADSHEET_ID = '1KKsrAxfSZ0XOLocHBg82eMZwtYeFtYF_1KTpTHXzz_8';
 var SHEET_NAME = 'DUK';
 
+var UPT_SHEET_NAME = 'UPT';
+var UPT_DATA_START_ROW = 4;
+var UPT_LAST_COL = 26;
+
 var PERSURATAN_SPREADSHEET_ID = '17qiF2ZrxbrQrHopfVuaUFxKBfkS4YBqNiktS2Xm0UUg';
 var PERSURATAN_SHEET_NAME = 'Persuratan';
 var PERSURATAN_DATA_START_ROW = 2;
@@ -110,8 +114,10 @@ function doGet(e) {
       data = getLeaveRecords_();
     } else if (resource === 'persuratan') {
       data = getPersuratan_();
+    } else if (resource === 'upt') {
+      data = getUptEmployees_();
     } else {
-      return errorResponse_('Parameter ?resource= tidak valid. Gunakan "all", "employees", "leave", atau "persuratan".');
+      return errorResponse_('Parameter ?resource= tidak valid. Gunakan "all", "employees", "leave", "persuratan", atau "upt".');
     }
     return jsonResponse_(data);
   } catch (err) {
@@ -368,6 +374,70 @@ function buildLeaveRecords_(rows) {
         n:         n
       });
     }
+  }
+
+  return result;
+}
+
+// === UPT Resource ===
+
+function getUptEmployees_() {
+  var ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(UPT_SHEET_NAME);
+
+  if (!sheet) {
+    throw new Error('Sheet UPT tidak ditemukan.');
+  }
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < UPT_DATA_START_ROW) {
+    return [];
+  }
+
+  var numRows = lastRow - UPT_DATA_START_ROW + 1;
+  var numCols = Math.min(UPT_LAST_COL, sheet.getLastColumn());
+  var rows    = sheet.getRange(UPT_DATA_START_ROW, 1, numRows, numCols).getValues();
+
+  return buildUptEmployees_(rows);
+}
+
+function buildUptEmployees_(rows) {
+  var result = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+
+    var nama = toString_(r[2]);
+    if (!nama) continue;
+
+    var satker = toString_(r[1]);
+    if (satker && satker.toUpperCase() === 'PPSDMPU') continue;
+
+    var nip = toString_(r[3]) || '';
+
+    result.push({
+      nama:                   nama,
+      nip:                    nip,
+      satker:                 satker,
+      status:                 toString_(r[4]),
+      tempatLahir:            toString_(r[5]),
+      tanggalLahir:           toISODate_(r[6]),
+      agama:                  toString_(r[7]),
+      jenisKelamin:           toJK_(r[8]),
+      tmtPengangkatan:        toDateString_(r[9]),
+      golongan:               toString_(r[10]),
+      tmtGolongan:            toDateString_(r[11]),
+      jabatan:                toString_(r[12]),
+      tmtJabatan:             toDateString_(r[13]),
+      institusiPendidikan:    toString_(r[19]),
+      jurusan:                toString_(r[20]),
+      tahunLulus:             toString_(r[21]),
+      tingkatPendidikan:      toString_(r[22]),
+      noHp:                   toString_(r[23]),
+      emailPribadi:           toString_(r[24]),
+      emailDinas:             toString_(r[25]),
+      statusAktif:            true
+    });
   }
 
   return result;

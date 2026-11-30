@@ -87,53 +87,62 @@ export default defineConfig(({ mode }) => {
         return { ok: true, role: profile.role as string, nip: (profile.nip as string | null) ?? null }
       }
 
-      server.middlewares.use('/api/employees', (req, res, next) => {
-        verifyDevCaller(req.headers.authorization)
-          .then(async (auth) => {
-            if (!auth.ok) {
-              res.statusCode = auth.status
+      function handleDevEmployeeResource(resource: 'employees' | 'upt') {
+        return (
+          req: { headers: { authorization?: string } },
+          res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (b: string) => void },
+          next: (err?: unknown) => void,
+        ) => {
+          verifyDevCaller(req.headers.authorization)
+            .then(async (auth) => {
+              if (!auth.ok) {
+                res.statusCode = auth.status
+                res.setHeader('Content-Type', 'application/json')
+                res.end(auth.body)
+                return
+              }
+              const { status, body } = await proxyToGas(resource)
+              if (status === 200 && auth.role === 'user') {
+                try {
+                  const parsed = JSON.parse(body)
+                  if (Array.isArray(parsed)) {
+                    const filtered = parsed.map((row: Record<string, unknown>) =>
+                      auth.nip && row.nip === auth.nip
+                        ? row
+                        : {
+                            nama: '(Terbatas)',
+                            nip: '',
+                            golongan: row.golongan,
+                            status: row.status,
+                            satker: row.satker,
+                            bidangBagian: row.bidangBagian,
+                            jenisKelamin: row.jenisKelamin,
+                            tanggalLahir: row.tanggalLahir,
+                            tingkatPendidikan: row.tingkatPendidikan,
+                            statusAktif: row.statusAktif ?? true,
+                            aktifBulanCount: row.aktifBulanCount,
+                            aktifMulai: row.aktifMulai,
+                            aktifSampai: row.aktifSampai,
+                            aktifPeriode: row.aktifPeriode,
+                          },
+                    )
+                    res.statusCode = 200
+                    res.setHeader('Content-Type', 'application/json')
+                    res.end(JSON.stringify(filtered))
+                    return
+                  }
+                } catch { /* fallback ke body asli */ }
+              }
+              res.statusCode = status
               res.setHeader('Content-Type', 'application/json')
-              res.end(auth.body)
-              return
-            }
-            const { status, body } = await proxyToGas('employees')
-            if (status === 200 && auth.role === 'user') {
-              try {
-                const parsed = JSON.parse(body)
-                if (Array.isArray(parsed)) {
-                  const filtered = parsed.map((row: Record<string, unknown>) =>
-                    auth.nip && row.nip === auth.nip
-                      ? row
-                      : {
-                          nama: '(Terbatas)',
-                          nip: '',
-                          golongan: row.golongan,
-                          status: row.status,
-                          satker: row.satker,
-                          bidangBagian: row.bidangBagian,
-                          jenisKelamin: row.jenisKelamin,
-                          tanggalLahir: row.tanggalLahir,
-                          tingkatPendidikan: row.tingkatPendidikan,
-                          statusAktif: row.statusAktif,
-                          aktifBulanCount: row.aktifBulanCount,
-                          aktifMulai: row.aktifMulai,
-                          aktifSampai: row.aktifSampai,
-                          aktifPeriode: row.aktifPeriode,
-                        },
-                  )
-                  res.statusCode = 200
-                  res.setHeader('Content-Type', 'application/json')
-                  res.end(JSON.stringify(filtered))
-                  return
-                }
-              } catch { /* fallback ke body asli */ }
-            }
-            res.statusCode = status
-            res.setHeader('Content-Type', 'application/json')
-            res.end(body)
-          })
-          .catch(next)
-      })
+              res.end(body)
+            })
+            .catch(next)
+        }
+      }
+
+      server.middlewares.use('/api/employees', handleDevEmployeeResource('employees'))
+      server.middlewares.use('/api/upt', handleDevEmployeeResource('upt'))
 
       server.middlewares.use('/api/leave', (req, res, next) => {
         verifyDevCaller(req.headers.authorization)

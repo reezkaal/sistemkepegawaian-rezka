@@ -81,10 +81,15 @@ interface RemoteLeaveYearRow {
  * Mencegah multiple HTTP request paralel untuk data yang sama.
  */
 let pendingEmployeesRequest: Promise<RemoteEmployeeRow[]> | null = null
+let pendingUptRequest: Promise<RemoteEmployeeRow[]> | null = null
 let pendingLeaveRequest: Promise<RemoteLeaveYearRow[]> | null = null
 
 export function invalidateRemoteEmployeesCache(): void {
   pendingEmployeesRequest = null
+}
+
+export function invalidateRemoteUptCache(): void {
+  pendingUptRequest = null
 }
 
 export function invalidateRemoteLeaveCache(): void {
@@ -102,28 +107,44 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   }
 }
 
-/**
- * Fetch /api/employees — Vercel serverless proxy ke GAS.
- * Path relatif agar berfungsi di semua environment (Vercel production,
- * vercel dev, maupun Vite dev proxy).
- */
-function fetchEmployees(): Promise<RemoteEmployeeRow[]> {
-  if (pendingEmployeesRequest !== null) return pendingEmployeesRequest
-
-  pendingEmployeesRequest = getAuthHeaders()
-    .then((headers) => fetch('/api/employees', { headers }))
+function fetchEmployeeEndpoint(
+  endpoint: '/api/employees' | '/api/upt',
+  errorLabel: string,
+): Promise<RemoteEmployeeRow[]> {
+  return getAuthHeaders()
+    .then((headers) => fetch(endpoint, { headers }))
     .then((response) => {
       if (!response.ok) {
-        throw new Error(`Gagal mengambil data pegawai (HTTP ${response.status}).`)
+        throw new Error(`Gagal mengambil ${errorLabel} (HTTP ${response.status}).`)
       }
       return response.json() as Promise<RemoteEmployeeRow[]>
     })
-    .catch((err: unknown) => {
+}
+
+function fetchEmployees(): Promise<RemoteEmployeeRow[]> {
+  if (pendingEmployeesRequest !== null) return pendingEmployeesRequest
+
+  pendingEmployeesRequest = fetchEmployeeEndpoint('/api/employees', 'data pegawai').catch(
+    (err: unknown) => {
       pendingEmployeesRequest = null
       throw err
-    })
+    },
+  )
 
   return pendingEmployeesRequest
+}
+
+function fetchUpt(): Promise<RemoteEmployeeRow[]> {
+  if (pendingUptRequest !== null) return pendingUptRequest
+
+  pendingUptRequest = fetchEmployeeEndpoint('/api/upt', 'data pegawai UPT').catch(
+    (err: unknown) => {
+      pendingUptRequest = null
+      throw err
+    },
+  )
+
+  return pendingUptRequest
 }
 
 /**
@@ -201,6 +222,11 @@ function mapRowToEmployee(row: RemoteEmployeeRow): Employee {
 
 export async function getRemoteEmployees(): Promise<Employee[]> {
   const employees = await fetchEmployees()
+  return employees.map(mapRowToEmployee)
+}
+
+export async function getRemoteUptEmployees(): Promise<Employee[]> {
+  const employees = await fetchUpt()
   return employees.map(mapRowToEmployee)
 }
 

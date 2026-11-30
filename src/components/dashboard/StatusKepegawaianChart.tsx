@@ -18,6 +18,8 @@ import type { StatusKepegawaianStat } from '@/types/dashboard'
 const STATUS_COLORS: Record<string, string> = {
   'PNS': 'hsl(var(--primary))',
   'PPPK': 'hsl(var(--success))',
+  'CPNS': 'hsl(var(--cyan))',
+  'PPPK PARUH WAKTU': 'hsl(var(--violet))',
   'Tanpa Status': 'hsl(var(--amber))',
   '(Belum Terisi)': 'hsl(var(--amber))',
 }

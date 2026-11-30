@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Users, UserCheck, UserX, ShieldCheck, Briefcase, HelpCircle, RotateCw, AlertCircle, X } from 'lucide-react'
+import { Users, UserCheck, UserX, ShieldCheck, Briefcase, HelpCircle, Building2, RotateCw, AlertCircle, X } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import EmployeeFilters from '@/components/employee/EmployeeFilters'
 import EmployeeTable from '@/components/employee/EmployeeTable'
@@ -88,7 +88,12 @@ function SummaryChip({
   )
 }
 
-export default function Employees() {
+interface EmployeesProps {
+  source?: 'pusat' | 'upt'
+}
+
+export default function Employees({ source = 'pusat' }: EmployeesProps) {
+  const isUpt = source === 'upt'
   const [namaQuery, setNamaQuery] = useState('')
   const [nipQuery, setNipQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -121,6 +126,7 @@ export default function Employees() {
     bidangFilter,
     statusFilter,
     aktifFilter as '' | 'aktif' | 'tidak_aktif',
+    source,
   )
 
   // Format jam pembaruan terakhir (HH:mm:ss WIB)
@@ -138,9 +144,13 @@ export default function Employees() {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Daftar Pegawai</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            {isUpt ? 'Pegawai UPT' : 'Pegawai PPSDMPU'}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Data pegawai berdasarkan Daftar Urut Kepangkatan (DUK). Halaman ini bersifat read-only.
+            {isUpt
+              ? 'Direktori pegawai Unit Pelaksana Teknis (UPT) di lingkungan PPSDMPU.'
+              : 'Data pegawai kantor pusat PPSDMPU berdasarkan Daftar Urut Kepangkatan (DUK).'}
           </p>
         </div>
 
@@ -187,36 +197,53 @@ export default function Employees() {
         </div>
       )}
 
-      {/* Summary kecil: Total Pegawai, Aktif, Tidak Aktif, PNS, PPPK, OS */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <SummaryChip icon={Users} label="Total Pegawai" value={summary.total} tone="violet" />
-        <SummaryChip
-          icon={UserCheck}
-          label="Pegawai Aktif"
-          value={summary.totalAktif}
-          tone="success"
-          active={aktifFilter === 'aktif'}
-          onClick={() => setAktifFilter((prev) => (prev === 'aktif' ? '' : 'aktif'))}
-        />
-        <SummaryChip
-          icon={UserX}
-          label="Tidak Aktif"
-          value={summary.totalTidakAktif}
-          tone="muted"
-          active={aktifFilter === 'tidak_aktif'}
-          onClick={() => setAktifFilter((prev) => (prev === 'tidak_aktif' ? '' : 'tidak_aktif'))}
-        />
-        <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
-        <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="success" />
-        <SummaryChip
-          icon={HelpCircle}
-          label="Pegawai OS"
-          value={summary.totalOS}
-          tone="amber"
-          active={statusFilter === 'OS'}
-          onClick={() => setStatusFilter((prev) => (prev === 'OS' ? '' : 'OS'))}
-        />
-      </div>
+      {/* Summary strip */}
+      {isUpt ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <SummaryChip icon={Users} label="Total Pegawai UPT" value={summary.total} tone="violet" />
+          <SummaryChip icon={Building2} label="Satker UPT" value={satkerOptions.length} tone="primary" />
+          <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
+          <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="success" />
+          <SummaryChip
+            icon={HelpCircle}
+            label="CPNS / Lainnya"
+            value={summary.totalOS}
+            tone="amber"
+            active={statusFilter === 'OS'}
+            onClick={() => setStatusFilter((prev) => (prev === 'OS' ? '' : 'OS'))}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <SummaryChip icon={Users} label="Total Pegawai" value={summary.total} tone="violet" />
+          <SummaryChip
+            icon={UserCheck}
+            label="Pegawai Aktif"
+            value={summary.totalAktif}
+            tone="success"
+            active={aktifFilter === 'aktif'}
+            onClick={() => setAktifFilter((prev) => (prev === 'aktif' ? '' : 'aktif'))}
+          />
+          <SummaryChip
+            icon={UserX}
+            label="Tidak Aktif"
+            value={summary.totalTidakAktif}
+            tone="muted"
+            active={aktifFilter === 'tidak_aktif'}
+            onClick={() => setAktifFilter((prev) => (prev === 'tidak_aktif' ? '' : 'tidak_aktif'))}
+          />
+          <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
+          <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="success" />
+          <SummaryChip
+            icon={HelpCircle}
+            label="Pegawai OS"
+            value={summary.totalOS}
+            tone="amber"
+            active={statusFilter === 'OS'}
+            onClick={() => setStatusFilter((prev) => (prev === 'OS' ? '' : 'OS'))}
+          />
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-4 sm:p-5">

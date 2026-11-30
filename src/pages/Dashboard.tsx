@@ -25,7 +25,7 @@
  */
 
 import { Link } from 'react-router-dom'
-import { Users, ShieldCheck, Briefcase, CalendarDays, FileText, Calendar, ArrowUpRight } from 'lucide-react'
+import { Users, ShieldCheck, Briefcase, Building2, CalendarDays, FileText, Calendar, ArrowUpRight } from 'lucide-react'
 import StatCard, { StatCardSkeleton } from '@/components/dashboard/StatCard'
 import EmployeeQuickSearch from '@/components/dashboard/EmployeeQuickSearch'
 import StatusKepegawaianChart from '@/components/dashboard/StatusKepegawaianChart'
@@ -131,14 +131,24 @@ export default function Dashboard() {
 
             <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/80 bg-background/65 p-1.5 shadow-sm backdrop-blur-md dark:bg-background/45">
               {canAccessAdmin && (
-                <Link
-                  to="/pegawai"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                >
-                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Pegawai</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                </Link>
+                <>
+                  <Link
+                    to="/pegawai"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+                  >
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Pegawai Pusat</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/pegawai-upt"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+                  >
+                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Pegawai UPT</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </Link>
+                </>
               )}
               <Link
                 to="/cuti"
@@ -257,7 +267,7 @@ export default function Dashboard() {
           <div className="h-full lg:col-span-1">
             <HorizontalBarChart
               title="Distribusi Satker"
-              description="Jumlah pegawai per satuan kerja"
+              description="Jumlah pegawai PPSDMPU dan seluruh UPT"
               data={satkerData}
               isLoading={chartLoading}
               barColor="hsl(var(--teal))"

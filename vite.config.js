@@ -152,63 +152,69 @@ export default defineConfig(function (_a) {
                     });
                 });
             }
-            server.middlewares.use('/api/employees', function (req, res, next) {
-                verifyDevCaller(req.headers.authorization)
-                    .then(function (auth) { return __awaiter(_this, void 0, void 0, function () {
-                    var _a, status, body, parsed, filtered;
-                    return __generator(this, function (_b) {
-                        switch (_b.label) {
-                            case 0:
-                                if (!auth.ok) {
-                                    res.statusCode = auth.status;
-                                    res.setHeader('Content-Type', 'application/json');
-                                    res.end(auth.body);
-                                    return [2 /*return*/];
-                                }
-                                return [4 /*yield*/, proxyToGas('employees')];
-                            case 1:
-                                _a = _b.sent(), status = _a.status, body = _a.body;
-                                if (status === 200 && auth.role === 'user') {
-                                    try {
-                                        parsed = JSON.parse(body);
-                                        if (Array.isArray(parsed)) {
-                                            filtered = parsed.map(function (row) {
-                                                return auth.nip && row.nip === auth.nip
-                                                    ? row
-                                                    : {
-                                                        nama: '(Terbatas)',
-                                                        nip: '',
-                                                        golongan: row.golongan,
-                                                        status: row.status,
-                                                        satker: row.satker,
-                                                        bidangBagian: row.bidangBagian,
-                                                        jenisKelamin: row.jenisKelamin,
-                                                        tanggalLahir: row.tanggalLahir,
-                                                        tingkatPendidikan: row.tingkatPendidikan,
-                                                        statusAktif: row.statusAktif,
-                                                        aktifBulanCount: row.aktifBulanCount,
-                                                        aktifMulai: row.aktifMulai,
-                                                        aktifSampai: row.aktifSampai,
-                                                        aktifPeriode: row.aktifPeriode,
-                                                    };
-                                            });
-                                            res.statusCode = 200;
-                                            res.setHeader('Content-Type', 'application/json');
-                                            res.end(JSON.stringify(filtered));
-                                            return [2 /*return*/];
-                                        }
+            function handleDevEmployeeResource(resource) {
+                var _this = this;
+                return function (req, res, next) {
+                    verifyDevCaller(req.headers.authorization)
+                        .then(function (auth) { return __awaiter(_this, void 0, void 0, function () {
+                        var _a, status, body, parsed, filtered;
+                        return __generator(this, function (_b) {
+                            switch (_b.label) {
+                                case 0:
+                                    if (!auth.ok) {
+                                        res.statusCode = auth.status;
+                                        res.setHeader('Content-Type', 'application/json');
+                                        res.end(auth.body);
+                                        return [2 /*return*/];
                                     }
-                                    catch ( /* fallback ke body asli */_c) { /* fallback ke body asli */ }
-                                }
-                                res.statusCode = status;
-                                res.setHeader('Content-Type', 'application/json');
-                                res.end(body);
-                                return [2 /*return*/];
-                        }
-                    });
-                }); })
-                    .catch(next);
-            });
+                                    return [4 /*yield*/, proxyToGas(resource)];
+                                case 1:
+                                    _a = _b.sent(), status = _a.status, body = _a.body;
+                                    if (status === 200 && auth.role === 'user') {
+                                        try {
+                                            parsed = JSON.parse(body);
+                                            if (Array.isArray(parsed)) {
+                                                filtered = parsed.map(function (row) {
+                                                    var _a;
+                                                    return auth.nip && row.nip === auth.nip
+                                                        ? row
+                                                        : {
+                                                            nama: '(Terbatas)',
+                                                            nip: '',
+                                                            golongan: row.golongan,
+                                                            status: row.status,
+                                                            satker: row.satker,
+                                                            bidangBagian: row.bidangBagian,
+                                                            jenisKelamin: row.jenisKelamin,
+                                                            tanggalLahir: row.tanggalLahir,
+                                                            tingkatPendidikan: row.tingkatPendidikan,
+                                                            statusAktif: (_a = row.statusAktif) !== null && _a !== void 0 ? _a : true,
+                                                            aktifBulanCount: row.aktifBulanCount,
+                                                            aktifMulai: row.aktifMulai,
+                                                            aktifSampai: row.aktifSampai,
+                                                            aktifPeriode: row.aktifPeriode,
+                                                        };
+                                                });
+                                                res.statusCode = 200;
+                                                res.setHeader('Content-Type', 'application/json');
+                                                res.end(JSON.stringify(filtered));
+                                                return [2 /*return*/];
+                                            }
+                                        }
+                                        catch ( /* fallback ke body asli */_c) { /* fallback ke body asli */ }
+                                    }
+                                    res.statusCode = status;
+                                    res.setHeader('Content-Type', 'application/json');
+                                    res.end(body);
+                                    return [2 /*return*/];
+                            }
+                        });
+                    }); })
+                        .catch(next);
+                };
+            }
+            server.middlewares.use('/api/employees', handleDevEmployeeResource('employees'));
+            server.middlewares.use('/api/upt', handleDevEmployeeResource('upt'));
             server.middlewares.use('/api/leave', function (req, res, next) {
                 verifyDevCaller(req.headers.authorization)
                     .then(function (auth) { return __awaiter(_this, void 0, void 0, function () {

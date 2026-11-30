@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { getEmployees } from '@/services/api'
+import { getEmployees, getUptEmployees } from '@/services/api'
 import type { EmployeeListItem } from '@/types/employee'
 
 const PAGE_SIZE = 10
@@ -57,6 +57,7 @@ export function useEmployeeList(
   bidangFilter: BidangFilter,
   statusFilter: StatusKepegawaianFilter,
   aktifFilter: '' | 'aktif' | 'tidak_aktif' = '',
+  source: 'pusat' | 'upt' = 'pusat',
 ): UseEmployeeListResult {
   const [allEmployees, setAllEmployees] = useState<EmployeeListItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -79,7 +80,8 @@ export function useEmployeeList(
     }
 
     try {
-      const data = await getEmployees(isRefresh ? { forceRefresh: true } : undefined)
+      const fetcher = source === 'upt' ? getUptEmployees : getEmployees
+      const data = await fetcher(isRefresh ? { forceRefresh: true } : undefined)
       setAllEmployees(data)
       setLastUpdated(new Date())
       if (!isRefresh) {
@@ -95,7 +97,7 @@ export function useEmployeeList(
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [source])
 
   useEffect(() => {
     loadData(false)

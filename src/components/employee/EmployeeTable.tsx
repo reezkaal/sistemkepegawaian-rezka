@@ -34,8 +34,8 @@ function getInitials(nama: string): string {
 }
 
 function avatarTone(status: string): string {
-  if (status === 'PNS') return 'bg-primary/15 text-primary ring-1 ring-primary/20'
-  if (status === 'PPPK') return 'bg-success/15 text-success ring-1 ring-success/20'
+  if (status === 'PNS' || status === 'CPNS') return 'bg-primary/15 text-primary ring-1 ring-primary/20'
+  if (status === 'PPPK' || status === 'PPPK PARUH WAKTU') return 'bg-success/15 text-success ring-1 ring-success/20'
   return 'bg-amber/15 text-amber ring-1 ring-amber/20'
 }
 
@@ -56,8 +56,8 @@ function formatAktifLabel(employee: EmployeeListItem): string | null {
 
 /** Warna badge Status Kepegawaian - solid, tanpa gradient (lihat CLAUDE.md § 4). */
 function statusTone(status: string): 'secondary' | 'success' | 'warning' {
-  if (status === 'PNS') return 'secondary'
-  if (status === 'PPPK') return 'success'
+  if (status === 'PNS' || status === 'CPNS') return 'secondary'
+  if (status === 'PPPK' || status === 'PPPK PARUH WAKTU') return 'success'
   return 'warning'
 }
 
@@ -238,9 +238,9 @@ export default function EmployeeTable({
 
       {/* Mode Tabel: selalu tampil di >= 768px, atau di HP saat memilih mode Tabel */}
       <div className={cn('overflow-x-auto', mobileView === 'card' ? 'hidden md:block' : 'block')}>
-        <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[900px] border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <th scope="col" className="px-4 py-3">
               <button
                 type="button"

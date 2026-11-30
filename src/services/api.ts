@@ -10,10 +10,14 @@ import { mockEmployees } from '@/mock/employees'
 import { mockLeaveRecords, mockLeaveTypeSummary, mockLeaveHistory } from '@/mock/leave'
 import {
   getRemoteEmployees,
+  getRemoteUptEmployees,
   getRemoteLeaveRecords,
   invalidateRemoteEmployeesCache,
+  invalidateRemoteUptCache,
   invalidateRemoteLeaveCache,
 } from '@/services/remoteDataSource'
+
+export type EmployeeScope = 'all' | 'pusat' | 'upt'
 
 /**
  * Service layer terpusat untuk semua akses data.
@@ -52,11 +56,17 @@ function delay<T>(value: T): Promise<T> {
  * sehingga data selalu fresh setelah spreadsheet diedit dan disimpan.
  */
 let _employeesPromise: Promise<Employee[]> | null = null
+let _uptPromise: Promise<Employee[]> | null = null
 let _leaveRecordsPromise: Promise<LeaveRecord[]> | null = null
 
 export function invalidateEmployeesCache(): void {
   _employeesPromise = null
   invalidateRemoteEmployeesCache()
+}
+
+export function invalidateUptCache(): void {
+  _uptPromise = null
+  invalidateRemoteUptCache()
 }
 
 export function invalidateLeaveRecordsCache(): void {
@@ -73,6 +83,26 @@ function getRawEmployees(): Promise<Employee[]> {
     return Promise.reject(err)
   })
   return _employeesPromise
+}
+
+/** Raw accessor untuk Pegawai UPT (/api/upt), mengecualikan baris Satker PPSDMPU. */
+function getRawUptEmployees(): Promise<Employee[]> {
+  if (DATA_SOURCE !== 'remote') return delay([])
+  if (_uptPromise !== null) return _uptPromise
+  _uptPromise = getRemoteUptEmployees()
+    .then((rows) => rows.filter((e) => e.satuanKerja?.trim().toUpperCase() !== 'PPSDMPU'))
+    .catch((err: unknown) => {
+      _uptPromise = null
+      return Promise.reject(err)
+    })
+  return _uptPromise
+}
+
+async function getRawEmployeesByScope(scope: EmployeeScope): Promise<Employee[]> {
+  if (scope === 'pusat') return getRawEmployees()
+  if (scope === 'upt') return getRawUptEmployees()
+  const [pusat, upt] = await Promise.all([getRawEmployees(), getRawUptEmployees()])
+  return [...pusat, ...upt]
 }
 
 /** Raw accessor - satu-satunya tempat yang tahu apakah data dari mock atau remote. */
@@ -111,15 +141,23 @@ export async function getEmployees(options?: { forceRefresh?: boolean }): Promis
   return employees.map(toEmployeeListItem)
 }
 
+export async function getUptEmployees(options?: { forceRefresh?: boolean }): Promise<EmployeeListItem[]> {
+  if (options?.forceRefresh) {
+    invalidateUptCache()
+  }
+  const employees = await getRawUptEmployees()
+  return employees.map(toEmployeeListItem)
+}
+
 /**
- * Pencarian pegawai berdasarkan nama atau NIP (case-insensitive).
- * Dipakai oleh Quick Search di Dashboard (Checkpoint 3A).
+ * Pencarian pegawai berdasarkan nama atau NIP (case-insensitive)
+ * lintas kantor pusat (PPSDMPU) dan UPT.
  */
 export async function searchEmployees(query: string): Promise<EmployeeListItem[]> {
   const keyword = query.trim().toLowerCase()
   if (!keyword) return []
 
-  const employees = await getRawEmployees()
+  const employees = await getRawEmployeesByScope('all')
   const results = employees.filter(
     (e) => e.nama.toLowerCase().includes(keyword) || e.nip.toLowerCase().includes(keyword),
   )
@@ -128,7 +166,7 @@ export async function searchEmployees(query: string): Promise<EmployeeListItem[]
 }
 
 export async function getEmployeeByNip(nip: string): Promise<Employee | undefined> {
-  const employees = await getRawEmployees()
+  const employees = await getRawEmployeesByScope('all')
   return employees.find((e) => e.nip === nip)
 }
 
@@ -244,14 +282,19 @@ export async function getLeaveTypeSummary(): Promise<LeaveTypeSummaryItem[]> {
  * di spreadsheet, bukan kategori substantif.
  */
 export async function getEmployeeChartData(): Promise<EmployeeChartData> {
-  const employees = (await getRawEmployees()).filter((e) => e.statusAktif)
+  const [pusatRaw, uptRaw] = await Promise.all([getRawEmployees(), getRawUptEmployees()])
+  const employees = pusatRaw.filter((e) => e.statusAktif)
+  const satkerEmployees = [...employees, ...uptRaw.filter((e) => e.statusAktif)]
   const total = employees.length
   const pct = (jumlah: number) => (total > 0 ? Math.round((jumlah / total) * 100) : 0)
 
   // Helper: hitung frekuensi, kosong/dash → "(Belum Terisi)"
-  function countBy(fn: (e: Employee) => string | undefined): Record<string, number> {
+  function countBy(
+    fn: (e: Employee) => string | undefined,
+    source: Employee[] = employees,
+  ): Record<string, number> {
     const counts: Record<string, number> = {}
-    for (const e of employees) {
+    for (const e of source) {
       const raw = fn(e)?.trim()
       const key = (!raw || raw === '-') ? '(Belum Terisi)' : raw
       counts[key] = (counts[key] ?? 0) + 1
@@ -279,8 +322,8 @@ export async function getEmployeeChartData(): Promise<EmployeeChartData> {
     .map(([golongan, jumlah]) => ({ golongan, jumlah }))
     .sort((a, b) => b.jumlah - a.jumlah)
 
-  // 3. Satker — sorted descending
-  const satkerCounts = countBy((e) => e.satuanKerja)
+  // 3. Satker — gabungan Pusat + UPT, sorted descending
+  const satkerCounts = countBy((e) => e.satuanKerja, satkerEmployees)
   const satker = Object.entries(satkerCounts)
     .map(([satker, jumlah]) => ({ satker, jumlah }))
     .sort((a, b) => b.jumlah - a.jumlah)

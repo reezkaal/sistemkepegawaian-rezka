@@ -27,7 +27,8 @@ export default function App() {
 
               {/* Rute Khusus Superadmin & Admin Kepegawaian */}
               <Route element={<ProtectedRoute allowedRoles={['superadmin', 'admin']} />}>
-                <Route path="/pegawai" element={<Employees />} />
+                <Route path="/pegawai" element={<Employees key="pusat" source="pusat" />} />
+                <Route path="/pegawai-upt" element={<Employees key="upt" source="upt" />} />
                 <Route path="/persuratan" element={<Persuratan />} />
                 <Route path="/kelola-pengguna" element={<UserManagement />} />
               </Route>
