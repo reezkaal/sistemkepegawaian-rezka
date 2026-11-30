@@ -1,3 +1,5 @@
+import type { LeaveMonthUsage, LeaveTypeUsage } from '@/types/leave'
+
 /**
  * DRAFT TYPES - belum final.
  *
@@ -112,4 +114,19 @@ export interface EmployeeListItem {
   aktifMulai?: string
   aktifSampai?: string
   aktifPeriode?: string
+}
+
+export interface EmployeeLeaveBalance {
+  tahun: number
+  nMinus2?: number
+  nMinus1?: number
+  n?: number
+  /** Sisa cuti tahun berjalan (N-1 + N). */
+  total: number
+  jenisCutiDipakai?: LeaveTypeUsage[]
+  bulanCutiDipakai?: LeaveMonthUsage[]
+}
+
+export interface EmployeeSearchItem extends EmployeeListItem {
+  leaveBalance?: EmployeeLeaveBalance
 }

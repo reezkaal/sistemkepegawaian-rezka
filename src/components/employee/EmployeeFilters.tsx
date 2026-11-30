@@ -147,7 +147,7 @@ export default function EmployeeFilters({
             <option value="">Semua Status</option>
             {statusOptions.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {status === 'LAINNYA' ? 'CPNS / Lainnya' : status}
               </option>
             ))}
           </select>

@@ -52,6 +52,14 @@ export default defineConfig(({ mode }) => {
           }
 
           const data: unknown = await upstream.json()
+          if (data && typeof data === 'object' && !Array.isArray(data) && 'error' in data) {
+            return {
+              status: 502,
+              body: JSON.stringify({
+                error: String((data as { message?: unknown }).message ?? 'Upstream error'),
+              }),
+            }
+          }
           return { status: 200, body: JSON.stringify(data) }
         } catch (err: unknown) {
           clearTimeout(timeout)
@@ -106,8 +114,9 @@ export default defineConfig(({ mode }) => {
                 try {
                   const parsed = JSON.parse(body)
                   if (Array.isArray(parsed)) {
+                    const cleanAuthNip = auth.nip ? auth.nip.replace(/\s+/g, '') : ''
                     const filtered = parsed.map((row: Record<string, unknown>) =>
-                      auth.nip && row.nip === auth.nip
+                      cleanAuthNip && String(row.nip ?? '').replace(/\s+/g, '') === cleanAuthNip
                         ? row
                         : {
                             nama: '(Terbatas)',

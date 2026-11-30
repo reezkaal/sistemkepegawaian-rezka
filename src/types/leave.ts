@@ -9,11 +9,24 @@
  * dihitung sampai maknanya dikonfirmasi (CHECKPOINT 4).
  */
 
+export interface LeaveTypeUsage {
+  kode: string
+  jenis: string
+  hari: number
+}
+
+export interface LeaveMonthUsage {
+  bulan: string
+  hari: number
+}
+
 export interface LeaveYearValue {
   tahun: number
   nMinus2?: number
   nMinus1?: number
   n?: number
+  jenisCutiDipakai?: LeaveTypeUsage[]
+  bulanCutiDipakai?: LeaveMonthUsage[]
 }
 
 export interface LeaveRecord {

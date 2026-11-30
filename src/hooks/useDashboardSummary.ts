@@ -1,28 +1,21 @@
 import { useEffect, useState } from 'react'
-import { getDashboardSummary, getLeaveTypeSummary, getLeaveYearAggregate } from '@/services/api'
-import type { DashboardSummary, LeaveTypeSummaryItem, LeaveYearAggregate } from '@/types/dashboard'
+import { getDashboardSummary, getLeaveTypeSummary } from '@/services/api'
+import type { DashboardSummary, LeaveTypeSummaryItem } from '@/types/dashboard'
 
 interface UseDashboardSummaryResult {
   summary: DashboardSummary | null
   leaveTypeData: LeaveTypeSummaryItem[]
-  leaveYearSummary: LeaveYearAggregate | null
   isLoading: boolean
   error: string | null
 }
 
-// "Tahun N" mengikuti tahun berjalan saat ini, konsisten dengan
-// LeaveYearTable/LeaveSummaryCard di halaman Cuti & Detail Pegawai.
-const currentYear = new Date().getFullYear()
-
 /**
- * Mengambil data ringkasan (stat cards), rekap cuti (contoh), dan
- * agregat N-2/N-1/N tahun berjalan untuk Dashboard. Mengikuti arsitektur
- * UI -> Hook -> Service -> Mock Data.
+ * Mengambil data ringkasan (stat cards) dan rekap cuti untuk Dashboard.
+ * Mengikuti arsitektur UI -> Hook -> Service -> Mock Data.
  */
 export function useDashboardSummary(): UseDashboardSummaryResult {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [leaveTypeData, setLeaveTypeData] = useState<LeaveTypeSummaryItem[]>([])
-  const [leaveYearSummary, setLeaveYearSummary] = useState<LeaveYearAggregate | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,13 +27,11 @@ export function useDashboardSummary(): UseDashboardSummaryResult {
     Promise.all([
       getDashboardSummary(),
       getLeaveTypeSummary(),
-      getLeaveYearAggregate(currentYear),
     ])
-      .then(([summaryResult, leaveTypeResult, leaveYearResult]) => {
+      .then(([summaryResult, leaveTypeResult]) => {
         if (!isActive) return
         setSummary(summaryResult)
         setLeaveTypeData(leaveTypeResult)
-        setLeaveYearSummary(leaveYearResult)
       })
       .catch(() => {
         if (!isActive) return
@@ -56,5 +47,5 @@ export function useDashboardSummary(): UseDashboardSummaryResult {
     }
   }, [])
 
-  return { summary, leaveTypeData, leaveYearSummary, isLoading, error }
+  return { summary, leaveTypeData, isLoading, error }
 }

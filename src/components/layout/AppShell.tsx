@@ -24,7 +24,9 @@ export default function AppShell() {
       const next = !prev
       try {
         localStorage.setItem('simpeg_sidebar_collapsed', String(next))
-      } catch {}
+      } catch {
+        // abaikan jika storage tidak tersedia
+      }
       return next
     })
   }

@@ -1,10 +1,9 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
+import { useEffect, useState, useCallback, type ReactNode } from 'react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import type { AuthUser, AuthContextType, UserRole } from '@/types/auth'
+import type { AuthUser, UserRole } from '@/types/auth'
 import { validateMockCredentials } from '@/mock/authUsers'
 import { invalidateEmployeesCache, invalidateLeaveRecordsCache } from '@/services/api'
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+import { AuthContext } from '@/context/authContextValue'
 
 const MOCK_SESSION_KEY = 'ppsdmpu_session'
 
@@ -251,13 +250,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuthContext() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuthContext harus digunakan di dalam <AuthProvider>')
-  }
-  return context
 }
 

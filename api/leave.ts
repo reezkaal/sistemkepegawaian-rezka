@@ -56,6 +56,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return
     }
 
+    if (!Array.isArray(data)) {
+      const msg =
+        data && typeof data === 'object' && 'message' in data
+          ? String((data as { message?: unknown }).message ?? 'Sumber data mengembalikan error.')
+          : 'Format response tidak valid dari sumber data.'
+      console.error('[api/leave] GAS mengembalikan non-array:', msg)
+      res.status(502).json({ error: msg })
+      return
+    }
+
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'no-store')
     res.status(200).json(data)

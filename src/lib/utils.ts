@@ -18,6 +18,18 @@ export function formatTanggal(isoDate: string): string {
   return TANGGAL_FORMATTER.format(date)
 }
 
+/** Hapus spasi pada NIP untuk pencocokan format berspasi vs tanpa spasi. */
+export function normalizeNip(nip: string): string {
+  return nip.replace(/\s+/g, '')
+}
+
+/** Cek apakah NIP mengandung query pencarian (toleran terhadap spasi). */
+export function matchesNipQuery(recordNip: string, query: string): boolean {
+  const q = normalizeNip(query.trim().toLowerCase())
+  if (!q) return true
+  return normalizeNip(recordNip.toLowerCase()).includes(q)
+}
+
 /** Format rentang tanggal mulai-selesai menjadi satu string periode. */
 export function formatPeriode(tanggalMulai: string, tanggalSelesai: string): string {
   if (tanggalMulai === tanggalSelesai) return formatTanggal(tanggalMulai)

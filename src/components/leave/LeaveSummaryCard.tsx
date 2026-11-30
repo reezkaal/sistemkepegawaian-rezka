@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import LeaveUsageDetails from '@/components/leave/LeaveUsageDetails'
 import type { LeaveRecord } from '@/types/leave'
 
 interface LeaveSummaryCardProps {
@@ -81,25 +82,33 @@ function LeaveSummaryBody({ record, tahunBerjalan }: { record: LeaveRecord; tahu
     )
   }
 
-  const { nMinus2, nMinus1, n } = yearValue
-  const hasAnyValue = nMinus2 !== undefined || nMinus1 !== undefined || n !== undefined
-  const total = (nMinus2 ?? 0) + (nMinus1 ?? 0) + (n ?? 0)
+  const { nMinus2, nMinus1, n, jenisCutiDipakai, bulanCutiDipakai } = yearValue
+  const hasSisaN1N = nMinus1 !== undefined || n !== undefined
+  const sisaN1N = (nMinus1 ?? 0) + (n ?? 0)
+  const hasUsageDetails = jenisCutiDipakai !== undefined || bulanCutiDipakai !== undefined
 
   return (
-    <div>
+    <div className="space-y-3">
       <dl className="divide-y divide-border">
         <SummaryRow label={`N-2 (${tahunBerjalan - 2})`} value={nMinus2} />
         <SummaryRow label={`N-1 (${tahunBerjalan - 1})`} value={nMinus1} />
         <SummaryRow label={`N (${tahunBerjalan})`} value={n} />
-        <SummaryRow label="Total Cuti" value={hasAnyValue ? total : undefined} emphasis />
+        <SummaryRow label="Sisa Cuti (N-1 + N)" value={hasSisaN1N ? sisaN1N : undefined} emphasis />
       </dl>
-      <div className="mt-3 flex gap-2 rounded-lg bg-muted p-3">
+
+      {hasUsageDetails && (
+        <div className="rounded-lg border border-border/70 bg-secondary/40 p-3">
+          <LeaveUsageDetails
+            jenisCutiDipakai={jenisCutiDipakai}
+            bulanCutiDipakai={bulanCutiDipakai}
+          />
+        </div>
+      )}
+
+      <div className="flex gap-2 rounded-lg bg-muted p-3">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <p className="text-xs text-muted-foreground">
-          Total Cuti adalah penjumlahan otomatis dari N-2 + N-1 + N, bukan "Sisa Cuti" dan
-          bukan saldo cuti yang otomatis dapat digunakan. Nilai N-2/N-1/N di atas adalah data
-          mentah sebagaimana tercatat, dan arti bisnisnya masih menunggu konfirmasi (lihat
-          docs/data-mapping.md).
+          Data sisa cuti tahunan tahun {tahunBerjalan} diambil dari sheet REKAP CUTI.
         </p>
       </div>
     </div>

@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { CalendarOff, ArrowUp, ArrowDown, ArrowUpDown, LayoutGrid, Table2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import LeaveUsageDetails, { LeaveMonthChips, LeaveTypeChips } from '@/components/leave/LeaveUsageDetails'
 import type { LeaveTableRow, NamaSortDirection } from '@/hooks/useLeaveTable'
 
 interface LeaveYearTableProps {
@@ -66,6 +67,10 @@ export default function LeaveYearTable({
   onToggleNamaSort,
 }: LeaveYearTableProps) {
   const [mobileView, setMobileView] = useState<'card' | 'table'>('card')
+  const hasUsageDetails = items.some(
+    (row) => row.jenisCutiDipakai !== undefined || row.bulanCutiDipakai !== undefined,
+  )
+  const colSpan = hasUsageDetails ? COLUMN_COUNT + 2 : COLUMN_COUNT
 
   return (
     <>
@@ -203,6 +208,12 @@ export default function LeaveYearTable({
                       </p>
                     </div>
                   </div>
+
+                  <LeaveUsageDetails
+                    jenisCutiDipakai={row.jenisCutiDipakai}
+                    bulanCutiDipakai={row.bulanCutiDipakai}
+                    compact
+                  />
                 </div>
               ))}
             </div>
@@ -237,6 +248,16 @@ export default function LeaveYearTable({
               <th scope="col" className="px-4 py-3 text-right">
                 {tahun} <span className="normal-case text-muted-foreground/70">(N)</span>
               </th>
+              {hasUsageDetails && (
+                <>
+                  <th scope="col" className="px-4 py-3">
+                    Jenis Dipakai
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Bulan Cuti
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -245,7 +266,7 @@ export default function LeaveYearTable({
             {!isLoading && error && (
               <tr>
                 <td
-                  colSpan={COLUMN_COUNT}
+                  colSpan={colSpan}
                   className="px-4 py-8 text-center text-sm text-destructive"
                   role="alert"
                 >
@@ -256,7 +277,7 @@ export default function LeaveYearTable({
 
             {!isLoading && !error && items.length === 0 && (
               <tr>
-                <td colSpan={COLUMN_COUNT} className="px-4 py-10 text-center">
+                <td colSpan={colSpan} className="px-4 py-10 text-center">
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <CalendarOff className="h-8 w-8" aria-hidden="true" />
                     <p className="text-sm">Data tidak ditemukan.</p>
@@ -297,6 +318,16 @@ export default function LeaveYearTable({
                   <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
                     {fmtVal(row.n)}
                   </td>
+                  {hasUsageDetails && (
+                    <>
+                      <td className="px-4 py-3 text-xs">
+                        <LeaveTypeChips items={row.jenisCutiDipakai} emptyLabel="—" />
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        <LeaveMonthChips items={row.bulanCutiDipakai} emptyLabel="—" />
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))}
           </tbody>

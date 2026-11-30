@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getEmployees, getUptEmployees } from '@/services/api'
+import { matchesNipQuery } from '@/lib/utils'
 import type { EmployeeListItem } from '@/types/employee'
 
 const PAGE_SIZE = 10
@@ -141,8 +142,18 @@ export function useEmployeeList(
         return !s || s === '-' ? 'OS' : s
       }),
     )
-    return Array.from(values).sort((a, b) => a.localeCompare(b))
-  }, [allEmployees])
+    const sortedValues = Array.from(values).sort((a, b) => a.localeCompare(b))
+    if (
+      source === 'upt' &&
+      allEmployees.some((e) => {
+        const s = e.statusKepegawaian?.trim()
+        return s !== 'PNS' && s !== 'PPPK'
+      })
+    ) {
+      sortedValues.push('LAINNYA')
+    }
+    return sortedValues
+  }, [allEmployees, source])
 
   const filtered = useMemo(() => {
     const nama = namaQuery.trim().toLowerCase()
@@ -154,14 +165,16 @@ export function useEmployeeList(
     // baris yang tidak lolos search/filter.
     return allEmployees.filter((e) => {
       if (nama && !e.nama.toLowerCase().includes(nama)) return false
-      if (nip && !e.nip.toLowerCase().includes(nip)) return false
+      if (nip && !matchesNipQuery(e.nip, nip)) return false
       if (satkerFilter && e.satker !== satkerFilter) return false
       if (bidangFilter && e.bidangBagian !== bidangFilter) return false
-      if (statusFilter === 'OS') {
+      if (statusFilter === 'LAINNYA') {
         const s = e.statusKepegawaian?.trim()
         if (s === 'PNS' || s === 'PPPK') return false
-      } else if (statusFilter && e.statusKepegawaian !== statusFilter) {
-        return false
+      } else if (statusFilter) {
+        const normalized = e.statusKepegawaian?.trim()
+        const resolved = !normalized || normalized === '-' ? 'OS' : normalized
+        if (resolved !== statusFilter) return false
       }
       if (aktifFilter === 'aktif' && !e.statusAktif) return false
       if (aktifFilter === 'tidak_aktif' && e.statusAktif) return false

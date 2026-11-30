@@ -29,6 +29,7 @@ import {
 import { useEmployeeDetail } from '@/hooks/useEmployeeDetail'
 import { useLeaveSummary, TAHUN_BERJALAN } from '@/hooks/useLeaveSummary'
 import { useAuth } from '@/hooks/useAuth'
+import { normalizeNip } from '@/lib/utils'
 
 // ─── BackButton ───────────────────────────────────────────────────────────────
 
@@ -97,8 +98,8 @@ export default function EmployeeDetail() {
   const leaveSummary = useLeaveSummary(nip, namaParam)
 
   // Pengguna biasa (role: user) hanya dapat melihat detail dirinya sendiri
-  if (role === 'user' && user?.nip && nip && user.nip !== nip) {
-    return <Navigate to={`/pegawai/${user.nip}`} replace />
+  if (role === 'user' && user?.nip && nip && normalizeNip(user.nip) !== normalizeNip(nip)) {
+    return <Navigate to={`/pegawai/${encodeURIComponent(user.nip)}`} replace />
   }
 
   if (isLoading) {

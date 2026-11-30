@@ -1,4 +1,10 @@
-import type { Employee, EmployeeListItem } from '@/types/employee'
+import { matchesNipQuery, normalizeNip } from '@/lib/utils'
+import type {
+  Employee,
+  EmployeeListItem,
+  EmployeeLeaveBalance,
+  EmployeeSearchItem,
+} from '@/types/employee'
 import type { LeaveRecord, LeaveHistoryEntry } from '@/types/leave'
 import type {
   DashboardSummary,
@@ -149,32 +155,81 @@ export async function getUptEmployees(options?: { forceRefresh?: boolean }): Pro
   return employees.map(toEmployeeListItem)
 }
 
+function findByNipAndNama<T extends { nip: string; nama: string }>(
+  items: T[],
+  nip: string,
+  nama?: string,
+): T | undefined {
+  const cleanNip = normalizeNip(nip)
+  const hasValidNip = Boolean(cleanNip && cleanNip !== '-')
+
+  if (nama) {
+    const cleanNama = nama.trim().toLowerCase()
+    const exact = items.find(
+      (item) =>
+        item.nama.trim().toLowerCase() === cleanNama &&
+        (!hasValidNip ? true : normalizeNip(item.nip) === cleanNip),
+    )
+    if (exact) return exact
+  }
+  if (!hasValidNip) return undefined
+  return items.find((item) => normalizeNip(item.nip) === cleanNip)
+}
+
+function buildLeaveBalance(
+  record: LeaveRecord | undefined,
+  tahun: number,
+): EmployeeLeaveBalance | undefined {
+  if (!record) return undefined
+  const yearValue = record.nilaiTahunan.find((v) => v.tahun === tahun)
+  if (!yearValue) return undefined
+  const { nMinus2, nMinus1, n, jenisCutiDipakai, bulanCutiDipakai } = yearValue
+  if (nMinus1 === undefined && n === undefined) return undefined
+  return {
+    tahun,
+    nMinus2,
+    nMinus1,
+    n,
+    total: (nMinus1 ?? 0) + (n ?? 0),
+    jenisCutiDipakai,
+    bulanCutiDipakai,
+  }
+}
+
 /**
  * Pencarian pegawai berdasarkan nama atau NIP (case-insensitive)
- * lintas kantor pusat (PPSDMPU) dan UPT.
+ * khusus pegawai PPSDMPU (kantor pusat, tidak termasuk UPT),
+ * beserta sisa cuti N-1 & N untuk tahun berjalan.
  */
-export async function searchEmployees(query: string): Promise<EmployeeListItem[]> {
+export async function searchEmployees(query: string): Promise<EmployeeSearchItem[]> {
   const keyword = query.trim().toLowerCase()
   if (!keyword) return []
 
-  const employees = await getRawEmployeesByScope('all')
+  const [employees, leaveRecords] = await Promise.all([
+    getRawEmployeesByScope('pusat'),
+    getRawLeaveRecords().catch(() => [] as LeaveRecord[]),
+  ])
+
+  const currentYear = new Date().getFullYear()
   const results = employees.filter(
-    (e) => e.nama.toLowerCase().includes(keyword) || e.nip.toLowerCase().includes(keyword),
+    (e) =>
+      e.statusAktif &&
+      e.nama !== '(Terbatas)' &&
+      (e.nama.toLowerCase().includes(keyword) || matchesNipQuery(e.nip, keyword)),
   )
 
-  return results.map(toEmployeeListItem)
+  return results.map((e) => ({
+    ...toEmployeeListItem(e),
+    leaveBalance: buildLeaveBalance(
+      findByNipAndNama(leaveRecords, e.nip, e.nama),
+      currentYear,
+    ),
+  }))
 }
 
 export async function getEmployeeByNip(nip: string, nama?: string): Promise<Employee | undefined> {
   const employees = await getRawEmployeesByScope('all')
-  if (nama) {
-    const exact = employees.find(
-      (e) => e.nama === nama && (nip === '-' || !nip ? true : e.nip === nip),
-    )
-    if (exact) return exact
-  }
-  if (nip === '-' || !nip) return undefined
-  return employees.find((e) => e.nip === nip)
+  return findByNipAndNama(employees, nip, nama)
 }
 
 export async function getLeaveData(): Promise<LeaveRecord[]> {
@@ -202,14 +257,7 @@ export async function getLeaveRecords(options?: { forceRefresh?: boolean }): Pro
  */
 export async function getLeaveSummaryByNip(nip: string, nama?: string): Promise<LeaveRecord | undefined> {
   const records = await getRawLeaveRecords()
-  if (nama) {
-    const exact = records.find(
-      (r) => r.nama === nama && (nip === '-' || !nip ? true : r.nip === nip),
-    )
-    if (exact) return exact
-  }
-  if (nip === '-' || !nip) return undefined
-  return records.find((r) => r.nip === nip)
+  return findByNipAndNama(records, nip, nama)
 }
 
 /**

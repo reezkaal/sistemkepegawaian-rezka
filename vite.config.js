@@ -77,19 +77,20 @@ export default defineConfig(function (_a) {
             function proxyToGas(resource) {
                 return __awaiter(this, void 0, void 0, function () {
                     var controller, timeout, upstream, data, err_1, isAbort;
-                    return __generator(this, function (_a) {
-                        switch (_a.label) {
+                    var _a;
+                    return __generator(this, function (_b) {
+                        switch (_b.label) {
                             case 0:
                                 controller = new AbortController();
                                 timeout = setTimeout(function () { return controller.abort(); }, TIMEOUT_MS);
-                                _a.label = 1;
+                                _b.label = 1;
                             case 1:
-                                _a.trys.push([1, 4, , 5]);
+                                _b.trys.push([1, 4, , 5]);
                                 return [4 /*yield*/, fetch("".concat(gasUrl, "?resource=").concat(resource), {
                                         signal: controller.signal,
                                     })];
                             case 2:
-                                upstream = _a.sent();
+                                upstream = _b.sent();
                                 clearTimeout(timeout);
                                 if (!upstream.ok) {
                                     return [2 /*return*/, {
@@ -99,10 +100,18 @@ export default defineConfig(function (_a) {
                                 }
                                 return [4 /*yield*/, upstream.json()];
                             case 3:
-                                data = _a.sent();
+                                data = _b.sent();
+                                if (data && typeof data === 'object' && !Array.isArray(data) && 'error' in data) {
+                                    return [2 /*return*/, {
+                                            status: 502,
+                                            body: JSON.stringify({
+                                                error: String((_a = data.message) !== null && _a !== void 0 ? _a : 'Upstream error'),
+                                            }),
+                                        }];
+                                }
                                 return [2 /*return*/, { status: 200, body: JSON.stringify(data) }];
                             case 4:
-                                err_1 = _a.sent();
+                                err_1 = _b.sent();
                                 clearTimeout(timeout);
                                 isAbort = err_1 instanceof Error && err_1.name === 'AbortError';
                                 return [2 /*return*/, {
@@ -157,7 +166,7 @@ export default defineConfig(function (_a) {
                 return function (req, res, next) {
                     verifyDevCaller(req.headers.authorization)
                         .then(function (auth) { return __awaiter(_this, void 0, void 0, function () {
-                        var _a, status, body, parsed, filtered;
+                        var _a, status, body, parsed, cleanAuthNip_1, filtered;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0:
@@ -174,9 +183,10 @@ export default defineConfig(function (_a) {
                                         try {
                                             parsed = JSON.parse(body);
                                             if (Array.isArray(parsed)) {
+                                                cleanAuthNip_1 = auth.nip ? auth.nip.replace(/\s+/g, '') : '';
                                                 filtered = parsed.map(function (row) {
-                                                    var _a;
-                                                    return auth.nip && row.nip === auth.nip
+                                                    var _a, _b;
+                                                    return cleanAuthNip_1 && String((_a = row.nip) !== null && _a !== void 0 ? _a : '').replace(/\s+/g, '') === cleanAuthNip_1
                                                         ? row
                                                         : {
                                                             nama: '(Terbatas)',
@@ -188,7 +198,7 @@ export default defineConfig(function (_a) {
                                                             jenisKelamin: row.jenisKelamin,
                                                             tanggalLahir: row.tanggalLahir,
                                                             tingkatPendidikan: row.tingkatPendidikan,
-                                                            statusAktif: (_a = row.statusAktif) !== null && _a !== void 0 ? _a : true,
+                                                            statusAktif: (_b = row.statusAktif) !== null && _b !== void 0 ? _b : true,
                                                             aktifBulanCount: row.aktifBulanCount,
                                                             aktifMulai: row.aktifMulai,
                                                             aktifSampai: row.aktifSampai,

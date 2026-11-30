@@ -11,7 +11,7 @@
  * Zone 4: Demografi — Usia + Gender
  * Zone 5: Status & Organisasi — Status + Satker + Bidang/Bagian
  * Zone 6: Pendidikan — full-width
- * Zone 7: Tools — Cuti + Cari Pegawai
+ * Zone 7: Tools — Cari Pegawai & Sisa Cuti
  *
  * Palet warna chart:
  *   Navy/primary → identitas
@@ -31,7 +31,6 @@ import EmployeeQuickSearch from '@/components/dashboard/EmployeeQuickSearch'
 import StatusKepegawaianChart from '@/components/dashboard/StatusKepegawaianChart'
 import HorizontalBarChart from '@/components/dashboard/HorizontalBarChart'
 import PendidikanChart from '@/components/dashboard/PendidikanChart'
-import CutiSummaryCard from '@/components/dashboard/CutiSummaryCard'
 import GenderChart from '@/components/dashboard/GenderChart'
 import UsiaChart from '@/components/dashboard/UsiaChart'
 import GolonganChart from '@/components/dashboard/GolonganChart'
@@ -75,7 +74,7 @@ function SectionHeading({ title, description }: { title: string; description?: s
 
 export default function Dashboard() {
   const { user, role } = useAuth()
-  const { summary, leaveYearSummary, isLoading: summaryLoading, error } = useDashboardSummary()
+  const { summary, isLoading: summaryLoading, error } = useDashboardSummary()
   const { data: chartData, isLoading: chartLoading } = useEmployeeCharts()
 
   const canAccessAdmin = role === 'superadmin' || role === 'admin'
@@ -300,21 +299,16 @@ export default function Dashboard() {
         />
       </section>
 
-      {/* ── Zone 7: Tools — Cuti + Cari Pegawai ──────────────────── */}
-      <section className="space-y-3" aria-label="Cuti dan pencarian">
-        <SectionHeading
-          title="Cuti & Pencarian"
-          description="Ringkasan cuti tahunan dan pencarian cepat pegawai"
-        />
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <CutiSummaryCard
-            data={leaveYearSummary}
-            isLoading={summaryLoading}
-            error={error}
+      {/* ── Zone 7: Tools — Cari Pegawai & Sisa Cuti ─────────────── */}
+      {canAccessAdmin && (
+        <section className="space-y-3" aria-label="Pencarian cepat pegawai">
+          <SectionHeading
+            title="Pencarian Pegawai"
+            description="Cari nama atau NIP pegawai aktif PPSDMPU beserta sisa cuti N-1 dan N tahun berjalan"
           />
           <EmployeeQuickSearch />
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   )
 }

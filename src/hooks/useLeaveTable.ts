@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getLeaveRecords } from '@/services/api'
-import type { LeaveRecord, LeaveYearValue } from '@/types/leave'
+import { matchesNipQuery } from '@/lib/utils'
+import type { LeaveMonthUsage, LeaveRecord, LeaveTypeUsage, LeaveYearValue } from '@/types/leave'
 
 /**
  * CHECKPOINT A3 — Data + state untuk halaman /cuti.
@@ -32,6 +33,8 @@ export interface LeaveTableRow {
   nMinus2: number | undefined
   nMinus1: number | undefined
   n: number | undefined
+  jenisCutiDipakai?: LeaveTypeUsage[]
+  bulanCutiDipakai?: LeaveMonthUsage[]
 }
 
 interface UseLeaveTableResult {
@@ -64,6 +67,8 @@ function recordToRow(record: LeaveRecord, tahun: number): LeaveTableRow {
     nMinus2: yearValue?.nMinus2,
     nMinus1: yearValue?.nMinus1,
     n: yearValue?.n,
+    jenisCutiDipakai: yearValue?.jenisCutiDipakai,
+    bulanCutiDipakai: yearValue?.bulanCutiDipakai,
   }
 }
 
@@ -147,7 +152,7 @@ export function useLeaveTable(
     return allRecords
       .filter((r) => {
         if (nama && !r.nama.toLowerCase().includes(nama)) return false
-        if (nip && !r.nip.toLowerCase().includes(nip)) return false
+        if (nip && !matchesNipQuery(r.nip, nip)) return false
         return true
       })
       .map((r) => recordToRow(r, tahunFilter))

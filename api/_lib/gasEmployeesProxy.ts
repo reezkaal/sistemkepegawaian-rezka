@@ -54,10 +54,22 @@ export async function handleGasEmployeesProxy(
       return
     }
 
+    if (!Array.isArray(data)) {
+      const msg =
+        data && typeof data === 'object' && 'message' in data
+          ? String((data as { message?: unknown }).message ?? 'Sumber data mengembalikan error.')
+          : 'Format response tidak valid dari sumber data.'
+      console.error(`[api/${resource}] GAS mengembalikan non-array:`, msg)
+      res.status(502).json({ error: msg })
+      return
+    }
+
+    const cleanAuthNip = auth.nip ? auth.nip.replace(/\s+/g, '') : ''
     const payload =
-      auth.role === 'user' && Array.isArray(data)
+      auth.role === 'user'
         ? data.map((row: Record<string, unknown>) => {
-            if (auth.nip && row.nip === auth.nip) {
+            const cleanRowNip = String(row.nip ?? '').replace(/\s+/g, '')
+            if (cleanAuthNip && cleanRowNip === cleanAuthNip) {
               return row
             }
             return {

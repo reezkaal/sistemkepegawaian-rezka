@@ -209,8 +209,8 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
             label="CPNS / Lainnya"
             value={summary.totalOS}
             tone="amber"
-            active={statusFilter === 'OS'}
-            onClick={() => setStatusFilter((prev) => (prev === 'OS' ? '' : 'OS'))}
+            active={statusFilter === 'LAINNYA'}
+            onClick={() => setStatusFilter((prev) => (prev === 'LAINNYA' ? '' : 'LAINNYA'))}
           />
         </div>
       ) : (

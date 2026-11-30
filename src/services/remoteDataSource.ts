@@ -1,5 +1,5 @@
 import type { Employee, JenisKelamin, StatusKepegawaian } from '@/types/employee'
-import type { LeaveRecord, LeaveYearValue } from '@/types/leave'
+import type { LeaveMonthUsage, LeaveRecord, LeaveTypeUsage, LeaveYearValue } from '@/types/leave'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 
 /**
@@ -74,6 +74,8 @@ interface RemoteLeaveYearRow {
   nMinus2?: number
   nMinus1?: number
   n?: number
+  jenisCutiDipakai?: LeaveTypeUsage[]
+  bulanCutiDipakai?: LeaveMonthUsage[]
 }
 
 /**
@@ -107,18 +109,28 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   }
 }
 
+async function parseArrayResponse<T>(response: Response, errorLabel: string): Promise<T[]> {
+  if (!response.ok) {
+    throw new Error(`Gagal mengambil ${errorLabel} (HTTP ${response.status}).`)
+  }
+  const data = (await response.json()) as unknown
+  if (!Array.isArray(data)) {
+    const errMsg =
+      data && typeof data === 'object' && 'error' in data
+        ? String((data as { message?: unknown; error?: unknown }).message ?? (data as { error?: unknown }).error ?? '')
+        : ''
+    throw new Error(errMsg || `Format ${errorLabel} tidak valid.`)
+  }
+  return data as T[]
+}
+
 function fetchEmployeeEndpoint(
   endpoint: '/api/employees' | '/api/upt',
   errorLabel: string,
 ): Promise<RemoteEmployeeRow[]> {
   return getAuthHeaders()
     .then((headers) => fetch(endpoint, { headers }))
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Gagal mengambil ${errorLabel} (HTTP ${response.status}).`)
-      }
-      return response.json() as Promise<RemoteEmployeeRow[]>
-    })
+    .then((response) => parseArrayResponse<RemoteEmployeeRow>(response, errorLabel))
 }
 
 function fetchEmployees(): Promise<RemoteEmployeeRow[]> {
@@ -155,12 +167,7 @@ function fetchLeave(): Promise<RemoteLeaveYearRow[]> {
 
   pendingLeaveRequest = getAuthHeaders()
     .then((headers) => fetch('/api/leave', { headers }))
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Gagal mengambil data cuti (HTTP ${response.status}).`)
-      }
-      return response.json() as Promise<RemoteLeaveYearRow[]>
-    })
+    .then((response) => parseArrayResponse<RemoteLeaveYearRow>(response, 'data cuti'))
     .catch((err: unknown) => {
       pendingLeaveRequest = null
       throw err
@@ -247,6 +254,8 @@ export async function getRemoteLeaveRecords(): Promise<LeaveRecord[]> {
       nMinus2: row.nMinus2,
       nMinus1: row.nMinus1,
       n: row.n,
+      ...(row.jenisCutiDipakai !== undefined ? { jenisCutiDipakai: row.jenisCutiDipakai } : {}),
+      ...(row.bulanCutiDipakai !== undefined ? { bulanCutiDipakai: row.bulanCutiDipakai } : {}),
     }
 
     // Gabungkan dengan nama agar pegawai dengan NIP '-' atau kosong tidak tertimpa satu sama lain

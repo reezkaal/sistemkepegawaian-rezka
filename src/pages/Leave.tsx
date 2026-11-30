@@ -22,10 +22,15 @@ import { useLeaveTable, TAHUN_OPTIONS } from '@/hooks/useLeaveTable'
 import { cn } from '@/lib/utils'
 
 export default function Leave() {
+  const currentYear = new Date().getFullYear()
+  const defaultTahun = TAHUN_OPTIONS.includes(currentYear as (typeof TAHUN_OPTIONS)[number])
+    ? currentYear
+    : TAHUN_OPTIONS[0]
+
   const [namaQuery, setNamaQuery] = useState('')
   const [nipQuery, setNipQuery] = useState('')
-  // Default tahun: tahun pertama yang ada datanya di DUK (2024)
-  const [tahunFilter, setTahunFilter] = useState<number>(TAHUN_OPTIONS[0])
+  // Default tahun mengikuti tahun berjalan agar langsung menampilkan data REKAP CUTI
+  const [tahunFilter, setTahunFilter] = useState<number>(defaultTahun)
 
   const {
     isLoading,
@@ -58,9 +63,9 @@ export default function Leave() {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Nilai Cuti Tahunan</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Rekap &amp; Sisa Cuti Tahunan</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Data N-2/N-1/N per pegawai berdasarkan sheet "Nilai Cuti Tahunan - Awal Tahun". Halaman ini bersifat read-only.
+            Data N-2/N-1/N per pegawai berdasarkan sheet REKAP CUTI (tahun berjalan) dan arsip DUK. Halaman ini bersifat read-only.
           </p>
         </div>
 
@@ -111,7 +116,7 @@ export default function Leave() {
       <div className="flex gap-2.5 rounded-xl border border-border/80 bg-primary-soft/40 p-3.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Nilai N-2, N-1, dan N di bawah merupakan nilai cuti tahunan sebagaimana tercatat pada data DUK.
+          Untuk tahun berjalan ({currentYear}), nilai N-2, N-1, dan N menampilkan sisa cuti tahunan dari sheet REKAP CUTI.
         </p>
       </div>
 

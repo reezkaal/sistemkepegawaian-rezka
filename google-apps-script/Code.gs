@@ -44,6 +44,20 @@
 var SPREADSHEET_ID = '1KKsrAxfSZ0XOLocHBg82eMZwtYeFtYF_1KTpTHXzz_8';
 var SHEET_NAME = 'DUK';
 
+var REKAP_CUTI_SHEET_NAME = 'REKAP CUTI';
+var REKAP_CUTI_DATA_START_ROW = 10;
+var REKAP_CUTI_LAST_COL = 32; // Kolom A..AF (11-12=SISA N-1/N, 13-19=Jenis Cuti, 20-31=Bulan Jan-Des)
+
+var REKAP_JENIS_COLS = [
+  { col: 13, kode: 'CUTI', jenis: 'Cuti Tahunan' },
+  { col: 14, kode: 'CBSR', jenis: 'Cuti Besar' },
+  { col: 15, kode: 'CSKT', jenis: 'Cuti Sakit' },
+  { col: 16, kode: 'CBSN', jenis: 'Cuti Bersalin' },
+  { col: 17, kode: 'CKAP', jenis: 'Cuti Karena Alasan Penting' },
+  { col: 18, kode: 'CLTN', jenis: 'Cuti Diluar Tanggungan Negara' },
+  { col: 19, kode: 'SKIT', jenis: 'Sakit' }
+];
+
 var UPT_SHEET_NAME = 'UPT';
 var UPT_DATA_START_ROW = 4;
 var UPT_LAST_COL = 26;
@@ -336,8 +350,93 @@ function getLeaveRecords_() {
   return buildLeaveRecords_(rows);
 }
 
+/**
+ * Membaca SISA CUTI TAHUNAN (N-2, N-1, N) dari sheet "REKAP CUTI"
+ * untuk tahun yang tertera pada sel C2 (misal 2026).
+ * Mengembalikan null jika sheet "REKAP CUTI" tidak ditemukan.
+ */
+function readRekapCuti_() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName(REKAP_CUTI_SHEET_NAME);
+  if (!sheet) return null;
+
+  var tahunCell = toNumber_(sheet.getRange(2, 3).getValue());
+  var tahun = tahunCell || Number(Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy'));
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow < REKAP_CUTI_DATA_START_ROW) {
+    return { tahun: tahun, records: [] };
+  }
+
+  var numRows = lastRow - REKAP_CUTI_DATA_START_ROW + 1;
+  var numCols = Math.min(REKAP_CUTI_LAST_COL, sheet.getLastColumn());
+  var rows = sheet.getRange(REKAP_CUTI_DATA_START_ROW, 1, numRows, numCols).getValues();
+  var records = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+
+    var nama = toString_(r[2]); // Kolom C: Nama Pegawai
+    if (!nama) continue;
+
+    var nip = toString_(r[3]) || '-'; // Kolom D: NIP
+    var unitKerja = toString_(r[4]) || ''; // Kolom E: Bidang Bagian
+
+    // Kolom K, L, M (0-based: 10, 11, 12) = SISA CUTI TAHUNAN (N-2, N-1, N)
+    var nMinus2 = r.length > 10 ? toNumber_(r[10]) : undefined;
+    var nMinus1 = r.length > 11 ? toNumber_(r[11]) : undefined;
+    var n       = r.length > 12 ? toNumber_(r[12]) : undefined;
+
+    if (nMinus2 === undefined && nMinus1 === undefined && n === undefined) {
+      continue;
+    }
+
+    // Kolom N..T (0-based: 13..19) = Jumlah hari per jenis cuti yang dipakai
+    var jenisCutiDipakai = [];
+    for (var jIdx = 0; jIdx < REKAP_JENIS_COLS.length; jIdx++) {
+      var spec = REKAP_JENIS_COLS[jIdx];
+      var hariJenis = r.length > spec.col ? toNumber_(r[spec.col]) : undefined;
+      if (hariJenis !== undefined && hariJenis > 0) {
+        jenisCutiDipakai.push({
+          kode: spec.kode,
+          jenis: spec.jenis,
+          hari: hariJenis
+        });
+      }
+    }
+
+    // Kolom U..AF (0-based: 20..31) = Jumlah hari cuti tahunan per bulan (Jan..Des)
+    var bulanCutiDipakai = [];
+    for (var mIdx = 0; mIdx < AKTIF_MONTH_LABELS.length; mIdx++) {
+      var colBulan = 20 + mIdx;
+      var hariBulan = r.length > colBulan ? toNumber_(r[colBulan]) : undefined;
+      if (hariBulan !== undefined && hariBulan > 0) {
+        bulanCutiDipakai.push({
+          bulan: AKTIF_MONTH_LABELS[mIdx],
+          hari: hariBulan
+        });
+      }
+    }
+
+    records.push({
+      nip:              nip,
+      nama:             nama,
+      unitKerja:        unitKerja,
+      tahun:            tahun,
+      nMinus2:          nMinus2,
+      nMinus1:          nMinus1,
+      n:                n,
+      jenisCutiDipakai: jenisCutiDipakai,
+      bulanCutiDipakai: bulanCutiDipakai
+    });
+  }
+
+  return { tahun: tahun, records: records };
+}
+
 function buildLeaveRecords_(rows) {
   var result = [];
+  var rekap = readRekapCuti_();
 
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
@@ -352,6 +451,11 @@ function buildLeaveRecords_(rows) {
 
     for (var t = 0; t < LEAVE_YEARS.length; t++) {
       var tahun   = LEAVE_YEARS[t];
+      // Untuk tahun berjalan pada sheet REKAP CUTI, gunakan data aktual REKAP CUTI
+      if (rekap && tahun === rekap.tahun) {
+        continue;
+      }
+
       var baseCol = LEAVE_COL_START + (t * 3);
 
       // Pastikan kolom ada (rows pendek tidak akan punya indeks ini)
@@ -373,6 +477,12 @@ function buildLeaveRecords_(rows) {
         nMinus1:   nMinus1,
         n:         n
       });
+    }
+  }
+
+  if (rekap && rekap.records.length > 0) {
+    for (var j = 0; j < rekap.records.length; j++) {
+      result.push(rekap.records[j]);
     }
   }
 
@@ -525,6 +635,7 @@ function toString_(value) {
 
 function toNumber_(value) {
   if (value === null || value === undefined || value === '') return undefined;
+  if (typeof value === 'string' && value.trim() === '') return undefined;
   var n = Number(value);
   return isNaN(n) ? undefined : n;
 }
