@@ -119,7 +119,11 @@ export function useEmployeeList(
   }
 
   const satkerOptions = useMemo(() => {
-    const values = new Set(allEmployees.map((e) => e.satker))
+    const values = new Set(
+      allEmployees
+        .map((e) => e.satker?.trim())
+        .filter((v): v is string => Boolean(v) && v !== '-'),
+    )
     return Array.from(values).sort((a, b) => a.localeCompare(b))
   }, [allEmployees])
 
