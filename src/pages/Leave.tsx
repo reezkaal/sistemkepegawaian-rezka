@@ -108,12 +108,10 @@ export default function Leave() {
       )}
 
       {/* Catatan konteks data */}
-      <div className="flex gap-2 rounded-lg border border-border bg-primary-soft/40 p-3">
+      <div className="flex gap-2.5 rounded-xl border border-border/80 bg-primary-soft/40 p-3.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <p className="text-xs text-muted-foreground">
-          Nilai N-2, N-1, dan N di bawah adalah data mentah sebagaimana tercatat di DUK.
-          Arti bisnis ketiga nilai tersebut masih menunggu konfirmasi dan belum ditentukan
-          apakah ini saldo, jatah, atau data lain (lihat docs/data-mapping.md).
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Nilai N-2, N-1, dan N di bawah merupakan nilai cuti tahunan sebagaimana tercatat pada data DUK.
         </p>
       </div>
 

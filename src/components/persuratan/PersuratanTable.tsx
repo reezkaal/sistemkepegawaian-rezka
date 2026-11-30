@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText, Eye, ChevronLeft, ChevronRight, Inbox, Send, InboxIcon } from 'lucide-react'
+import { FileText, Eye, ChevronLeft, ChevronRight, Inbox, Send, InboxIcon, LayoutGrid, Table2 } from 'lucide-react'
 import type { NaskahItem } from '@/types/persuratan'
 import { formatTanggal, cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -50,6 +50,7 @@ export default function PersuratanTable({
 }: Props) {
   const [selectedItem, setSelectedItem] = useState<NaskahItem | null>(null)
   const [activeRowNoUrut, setActiveRowNoUrut] = useState<number | null>(null)
+  const [mobileView, setMobileView] = useState<'card' | 'table'>('card')
 
   function handleRowClick(item: NaskahItem) {
     setActiveRowNoUrut(item.noUrut)
@@ -58,7 +59,169 @@ export default function PersuratanTable({
 
   return (
     <>
-      <div className="w-full overflow-x-auto">
+      {/* Toolbar Pilihan Mode Tampilan di HP (< 768px) */}
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 md:hidden">
+        <div
+          className="inline-flex rounded-lg border border-border bg-background/70 p-0.5"
+          role="group"
+          aria-label="Pilih mode tampilan daftar naskah"
+        >
+          <button
+            type="button"
+            onClick={() => setMobileView('card')}
+            aria-pressed={mobileView === 'card'}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+              mobileView === 'card'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            Kartu
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('table')}
+            aria-pressed={mobileView === 'table'}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
+              mobileView === 'table'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Tabel
+          </button>
+        </div>
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+          {totalResults.toLocaleString('id-ID')} naskah
+        </span>
+      </div>
+
+      {/* Mode Kartu untuk layar HP (< 768px) */}
+      {mobileView === 'card' && (
+        <div className="md:hidden">
+          {isLoading && (
+            <div className="divide-y divide-border">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-2.5 p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="h-5 w-24 animate-pulse rounded-full bg-accent" />
+                    <div className="h-4 w-16 animate-pulse rounded bg-accent" />
+                  </div>
+                  <div className="h-4 w-48 animate-pulse rounded bg-accent" />
+                  <div className="h-8 w-full animate-pulse rounded bg-accent" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && error && (
+            <div className="px-4 py-10 text-center">
+              <p className="text-sm font-semibold text-destructive">Gagal memuat data persuratan</p>
+              <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+            </div>
+          )}
+
+          {!isLoading && !error && items.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center text-muted-foreground">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                <InboxIcon className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-medium text-foreground">Tidak ada naskah ditemukan</p>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih.
+              </p>
+            </div>
+          )}
+
+          {!isLoading && !error && items.length > 0 && (
+            <div className="divide-y divide-border">
+              {items.map((item, idx) => {
+                const isMasuk = item.kelompokNaskah === 'Naskah Masuk'
+                const isSelected = activeRowNoUrut === item.noUrut
+
+                return (
+                  <div
+                    key={item.noUrut}
+                    onClick={() => handleRowClick(item)}
+                    className={cn(
+                      'cursor-pointer space-y-2.5 p-4 transition-colors',
+                      isSelected
+                        ? 'bg-primary-soft/60'
+                        : 'hover:bg-primary-soft/30',
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                          #{startIndex + idx + 1}
+                        </span>
+                        <Badge
+                          tone={isMasuk ? 'success' : 'secondary'}
+                          className="px-2 py-0.5 text-[10.5px] font-medium"
+                        >
+                          {isMasuk ? (
+                            <Inbox className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Send className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          )}
+                          <span className="truncate">{item.kelompokNaskah || '-'}</span>
+                        </Badge>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          {item.sifatNaskah || 'Biasa'}
+                        </span>
+                        <button
+                          type="button"
+                          title="Lihat Detail"
+                          aria-label="Lihat Detail"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleRowClick(item)
+                          }}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/80 bg-background/60 text-muted-foreground hover:border-primary/50 hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-semibold text-foreground">
+                        {item.jenisNaskah || '-'}
+                        {item.typeNaskah ? (
+                          <span className="ml-1.5 font-normal text-muted-foreground">
+                            · {item.typeNaskah}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                        {item.uraianInformasi || '-'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground">
+                      <span className="tabular-nums">
+                        Tgl Naskah: {item.tanggalNaskah ? formatTanggal(item.tanggalNaskah) : '-'}
+                      </span>
+                      <span className="truncate">
+                        {item.konseptorOpr || '-'}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Mode Tabel: selalu tampil di >= 768px, atau di HP saat memilih mode Tabel */}
+      <div className={cn('w-full overflow-x-auto', mobileView === 'card' ? 'hidden md:block' : 'block')}>
         {/* table-fixed 100% dengan alokasi persentase presisi total 100% */}
         <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-xs lg:min-w-full">
           <thead>

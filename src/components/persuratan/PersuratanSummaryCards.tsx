@@ -9,6 +9,7 @@ interface SummaryCardItem {
   icon: LucideIcon
   hint: string
   iconTone: string
+  cardTone: string
   valueColor?: string
 }
 
@@ -35,38 +36,42 @@ export default function PersuratanSummaryCards({
       value: total,
       icon: Files,
       hint: 'Seluruh naskah tercatat',
-      iconTone: 'bg-primary-soft text-primary',
+      iconTone: 'bg-primary/15 text-primary ring-1 ring-primary/20',
+      cardTone: 'border-t-[3px] border-t-primary bg-gradient-to-br from-primary/[0.06] via-card to-card',
     },
     {
       label: 'Naskah Masuk',
       value: masuk,
       icon: Inbox,
       hint: 'Naskah dinas diterima',
-      iconTone: 'bg-success/10 text-success',
+      iconTone: 'bg-success/15 text-success ring-1 ring-success/20',
+      cardTone: 'border-t-[3px] border-t-success bg-gradient-to-br from-success/[0.06] via-card to-card',
     },
     {
       label: 'Naskah Keluar',
       value: keluar,
       icon: Send,
       hint: 'Naskah diterbitkan',
-      iconTone: 'bg-sky-500/10 text-sky-500',
+      iconTone: 'bg-cyan/15 text-cyan ring-1 ring-cyan/20',
+      cardTone: 'border-t-[3px] border-t-cyan bg-gradient-to-br from-cyan/[0.06] via-card to-card',
     },
     {
       label: 'Data Belum Lengkap',
       value: tidakLengkap,
       icon: AlertCircle,
       hint: tidakLengkap > 0 ? 'Perlu dilengkapi' : 'Semua data lengkap',
-      iconTone: 'bg-amber-500/10 text-amber-500',
-      valueColor: tidakLengkap > 0 ? 'text-amber-500' : undefined,
+      iconTone: 'bg-amber/15 text-amber ring-1 ring-amber/25',
+      cardTone: 'border-t-[3px] border-t-amber bg-gradient-to-br from-amber/[0.07] via-card to-card',
+      valueColor: tidakLengkap > 0 ? 'text-amber' : undefined,
     },
   ]
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {cards.map((card) => {
         const Icon = card.icon
         return (
-          <Card key={card.label} interactive className="group relative overflow-hidden">
+          <Card key={card.label} interactive className={cn('group relative overflow-hidden', card.cardTone)}>
             <CardContent className="flex items-start justify-between gap-3 p-4 sm:p-5">
               <div className="min-w-0">
                 <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">
