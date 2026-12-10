@@ -2,10 +2,12 @@
  * HRIS PPSDMPU — Google Apps Script Web App
  *
  * Endpoint:
- *   GET ?resource=all         → { employees: RemoteEmployeeRow[], leave: RemoteLeaveYearRow[] }
- *   GET ?resource=employees   → RemoteEmployeeRow[]   (backward-compat)
- *   GET ?resource=leave       → RemoteLeaveYearRow[]  (backward-compat)
- *   GET ?resource=persuratan  → NaskahItem[]
+ *   GET ?resource=all          → { employees: RemoteEmployeeRow[], leave: RemoteLeaveYearRow[] }
+ *   GET ?resource=employees    → RemoteEmployeeRow[]   (backward-compat)
+ *   GET ?resource=leave        → RemoteLeaveYearRow[]  (backward-compat)
+ *   GET ?resource=persuratan   → NaskahItem[]
+ *   GET ?resource=upt          → RemoteEmployeeRow[]
+ *   GET ?resource=peta-jabatan → RemotePetaJabatanPayload
  *
  * Deploy sebagai Web App:
  *   - Execute as: Me
@@ -67,6 +69,9 @@ var PERSURATAN_SHEET_NAME = 'Persuratan';
 var PERSURATAN_DATA_START_ROW = 2;
 var PERSURATAN_LAST_COL = 9;
 
+var PETA_JABATAN_SPREADSHEET_ID = '1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4';
+var PETA_JABATAN_CACHE_KEY = 'hris_peta_jabatan_data_v2';
+
 /**
  * Baris data pertama (1-indexed). Sheet DUK memiliki 7 baris header:
  *   Baris 1-5 = sub-header dan label grup kolom
@@ -117,6 +122,7 @@ var CACHE_TTL_SECONDS = 180;
 
 function doGet(e) {
   var resource = e && e.parameter && e.parameter.resource;
+  var forceRefresh = e && e.parameter && e.parameter.refresh === '1';
 
   try {
     var data;
@@ -130,8 +136,10 @@ function doGet(e) {
       data = getPersuratan_();
     } else if (resource === 'upt') {
       data = getUptEmployees_();
+    } else if (resource === 'peta-jabatan') {
+      data = getPetaJabatanCached_(forceRefresh);
     } else {
-      return errorResponse_('Parameter ?resource= tidak valid. Gunakan "all", "employees", "leave", "persuratan", atau "upt".');
+      return errorResponse_('Parameter ?resource= tidak valid. Gunakan "all", "employees", "leave", "persuratan", "upt", atau "peta-jabatan".');
     }
     return jsonResponse_(data);
   } catch (err) {
@@ -341,6 +349,529 @@ function buildEmployees_(rows) {
   }
 
   return result;
+}
+
+// === Peta Jabatan Resource (100% dari spreadsheet 1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4) ===
+
+function getPetaJabatanCached_(forceRefresh) {
+  var cache = CacheService.getScriptCache();
+  if (!forceRefresh) {
+    var cached = cache.get(PETA_JABATAN_CACHE_KEY);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (_parseErr) {
+        // Cache rusak/corrupt — lanjut baca Spreadsheet
+      }
+    }
+  }
+
+  var data = getPetaJabatan_();
+
+  try {
+    cache.put(PETA_JABATAN_CACHE_KEY, JSON.stringify(data), CACHE_TTL_SECONDS);
+  } catch (_cacheErr) {
+    // Graceful fallback jika ukuran payload melebihi batas 100 KB CacheService.
+  }
+
+  return data;
+}
+
+function getPetaJabatan_() {
+  var petaSs = SpreadsheetApp.openById(PETA_JABATAN_SPREADSHEET_ID);
+  var sheetPeriod = readPetaSettingsPeriod_(petaSs);
+
+  var settingsLookup = readSettingsJabatanMap_(petaSs);
+  var inputJabatan = readInputJabatan_(petaSs, settingsLookup);
+  var pemangku = readPemangkuSnapshot_(petaSs);
+  var anjab = readMonitoringAnjab_(petaSs);
+  var proyeksi5Tahun = readProyeksi5Tahun_(petaSs);
+  var usulanFormasi = readInputProyeksi_(petaSs);
+  var evaluasiFormasi = readEvaluasiFormasi_(petaSs);
+  var tusi = readTusi_(petaSs);
+  var dukPegawai = readDukPetaPegawai_(petaSs, sheetPeriod);
+
+  return {
+    generatedAt: Utilities.formatDate(new Date(), 'Asia/Jakarta', "yyyy-MM-dd'T'HH:mm:ss'+07:00'"),
+    currentYear: sheetPeriod.year,
+    currentMonth: sheetPeriod.month,
+    availableYears: inputJabatan.years,
+    jabatanFormasi: inputJabatan.items,
+    dukPegawai: dukPegawai,
+    pemangkuSnapshot: pemangku,
+    monitoringAnjab: anjab,
+    proyeksi5Tahun: proyeksi5Tahun,
+    usulanFormasi: usulanFormasi,
+    evaluasiFormasi: evaluasiFormasi,
+    tusiTim: tusi
+  };
+}
+
+function readPetaSettingsPeriod_(ss) {
+  var ym = getCurrentYearMonth_();
+  var fallback = { year: ym.year, month: ym.month + 1 };
+  var sheet = ss.getSheetByName('SETTINGS');
+  if (!sheet) return fallback;
+
+  var rawYear = toNumber_(sheet.getRange(2, 2).getValue());
+  var rawMonth = sheet.getRange(2, 3).getValue();
+
+  var monthNames = {
+    januari: 1,
+    februari: 2,
+    maret: 3,
+    april: 4,
+    mei: 5,
+    juni: 6,
+    juli: 7,
+    agustus: 8,
+    september: 9,
+    oktober: 10,
+    november: 11,
+    desember: 12
+  };
+
+  var monthNum = toNumber_(rawMonth);
+  if (monthNum === undefined) {
+    var rawMonthStr = toString_(rawMonth);
+    var mKey = rawMonthStr ? rawMonthStr.toLowerCase() : '';
+    monthNum = monthNames[mKey];
+  }
+
+  return {
+    year: rawYear && rawYear >= 2020 && rawYear <= 2035 ? rawYear : fallback.year,
+    month: monthNum && monthNum >= 1 && monthNum <= 12 ? monthNum : fallback.month
+  };
+}
+
+function normalizeJabatanKey_(value) {
+  var s = toString_(value);
+  return s ? s.toLowerCase().replace(/\s+/g, ' ') : '';
+}
+
+function normalizeBidangKode_(value) {
+  var s = toString_(value);
+  if (!s) return '';
+  var upper = s.toUpperCase().replace(/\s+/g, ' ');
+  if (upper.indexOf('UMUM') !== -1) return 'UMUM';
+  if (upper.indexOf('PENDIDIKAN') !== -1) return 'PENDIDIKAN';
+  if (upper.indexOf('PELATIHAN') !== -1) return 'PELATIHAN';
+  return upper;
+}
+
+function unitLabelFromKode_(kode) {
+  if (kode === 'UMUM') return 'Bagian Umum';
+  if (kode === 'PENDIDIKAN') return 'Bidang Pendidikan';
+  if (kode === 'PELATIHAN') return 'Bidang Pelatihan';
+  return kode || 'Lainnya';
+}
+
+function splitCommaNames_(value) {
+  var raw = toString_(value);
+  if (!raw) return [];
+  var parts = raw.split(/[\r\n,]+/);
+  var names = [];
+  for (var i = 0; i < parts.length; i++) {
+    var clean = toString_(parts[i]);
+    if (clean) names.push(clean);
+  }
+  return names;
+}
+
+function readSettingsJabatanMap_(ss) {
+  var map = {};
+  var sheet = ss.getSheetByName('SETTINGS');
+  if (!sheet) return map;
+
+  var lastRow = Math.min(sheet.getLastRow(), 300);
+  if (lastRow < 5) return map;
+
+  // Kolom AC (29) = Jabatan, AD (30) = KLS, AE (31) = JF
+  var rows = sheet.getRange(5, 29, lastRow - 4, 3).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    var jbt = normalizeJabatanKey_(rows[i][0]);
+    if (!jbt) continue;
+    var kls = toNumber_(rows[i][1]);
+    var jf = toString_(rows[i][2]);
+    map[jbt] = {
+      kelasJabatan: kls !== undefined ? kls : undefined,
+      jenisJabatan: jf
+    };
+  }
+  return map;
+}
+
+function readInputJabatan_(ss, settingsLookup) {
+  var sheet = ss.getSheetByName('Input Jabatan');
+  if (!sheet) {
+    throw new Error('Sheet Input Jabatan tidak ditemukan.');
+  }
+
+  var lastRow = Math.min(sheet.getLastRow(), 200);
+  var lastCol = Math.min(sheet.getLastColumn(), 47);
+  if (lastRow < 5 || lastCol < 8) {
+    return { years: [], items: [] };
+  }
+
+  var rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  var yearHeaderRow = rows[0];
+  var yearColumns = [];
+  var years = [];
+
+  for (var c = 5; c + 2 < lastCol; c += 3) {
+    var y = toNumber_(yearHeaderRow[c]);
+    if (y !== undefined && y >= 2020 && y <= 2030) {
+      yearColumns.push({ year: y, existCol: c, pnsCol: c + 1, pppkCol: c + 2 });
+      years.push(y);
+    }
+  }
+
+  var items = [];
+  var currentUnitGroup = 'PIMPINAN';
+
+  for (var rIdx = 3; rIdx < rows.length; rIdx++) {
+    var r = rows[rIdx];
+    var colD = toString_(r[3]);
+    if (colD) {
+      var colDUpper = colD.toUpperCase();
+      if (
+        colDUpper === 'PIMPINAN' ||
+        colDUpper === 'BAGIAN UMUM' ||
+        colDUpper === 'BIDANG PENDIDIKAN' ||
+        colDUpper === 'BIDANG PELATIHAN'
+      ) {
+        currentUnitGroup = colDUpper;
+        continue;
+      }
+    }
+
+    var jabatan = toString_(r[4]);
+    if (!jabatan) continue;
+
+    var bidangRaw = normalizeBidangKode_(r[2]);
+    var bidang = bidangRaw || normalizeBidangKode_(currentUnitGroup) || 'UMUM';
+    var settingInfo = settingsLookup[normalizeJabatanKey_(jabatan)] || {};
+    var jenisJabatan = toString_(r[1]) || settingInfo.jenisJabatan || '';
+
+    var perTahun = {};
+    for (var yIdx = 0; yIdx < yearColumns.length; yIdx++) {
+      var yc = yearColumns[yIdx];
+      var existVal = toNumber_(r[yc.existCol]);
+      var pnsVal = toNumber_(r[yc.pnsCol]);
+      var pppkVal = toNumber_(r[yc.pppkCol]);
+      perTahun[String(yc.year)] = {
+        exist: existVal === 1,
+        kebutuhanPns: pnsVal !== undefined ? pnsVal : 0,
+        kebutuhanPppk: pppkVal !== undefined ? pppkVal : 0
+      };
+    }
+
+    items.push({
+      id: (currentUnitGroup === 'PIMPINAN' ? 'PIMPINAN::' : '') + bidang + '::' + jabatan,
+      unitGroup: currentUnitGroup,
+      bidang: bidang,
+      unitKerja: currentUnitGroup === 'PIMPINAN' ? 'Pimpinan' : unitLabelFromKode_(bidang),
+      jabatan: jabatan,
+      jenisJabatan: jenisJabatan,
+      kelasJabatan: settingInfo.kelasJabatan !== undefined ? settingInfo.kelasJabatan : null,
+      perTahun: perTahun
+    });
+  }
+
+  return { years: years, items: items };
+}
+
+function readPemangkuSnapshot_(ss) {
+  var sheet = ss.getSheetByName('Pemangku');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 150);
+  if (lastRow < 8) return [];
+
+  var rows = sheet.getRange(8, 1, lastRow - 7, Math.min(sheet.getLastColumn(), 15)).getValues();
+  var list = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var bidangRaw = toString_(r[2]);
+    var jabatan = toString_(r[4]);
+    if (!jabatan || !bidangRaw || bidangRaw.toLowerCase() === 'xxx') continue;
+
+    list.push({
+      bidang: normalizeBidangKode_(bidangRaw),
+      jabatan: jabatan,
+      bezettingPns: toNumber_(r[5]) || 0,
+      pemangkuPns: splitCommaNames_(r[6]),
+      bezettingPppk: toNumber_(r[7]) || 0,
+      pemangkuPppk: splitCommaNames_(r[8]),
+      asnEksisting: toNumber_(r[9]) || 0,
+      kebutuhanAbk: toNumber_(r[11]) || 0,
+      selisih: toNumber_(r[12]) || 0,
+      proyeksiPengajuan: splitCommaNames_(r[13]),
+      proyeksiHasilAkhir: splitCommaNames_(r[14])
+    });
+  }
+
+  return list;
+}
+
+function readMonitoringAnjab_(ss) {
+  var sheet = ss.getSheetByName('Monitoring Anjab');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 200);
+  if (lastRow < 3) return [];
+
+  var rows = sheet.getRange(3, 2, lastRow - 2, 6).getValues();
+  var list = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var bidang = normalizeBidangKode_(r[1]);
+    var jabatan = toString_(r[2]);
+    if (!jabatan) continue;
+
+    var rawAnjab = toString_(r[4]);
+    var numAnjab = toNumber_(r[4]);
+
+    list.push({
+      bidang: bidang,
+      jabatan: jabatan,
+      bazeting: toNumber_(r[3]) || 0,
+      anjab: numAnjab !== undefined ? numAnjab : null,
+      anjabRaw: numAnjab === undefined && rawAnjab ? rawAnjab : null,
+      selisih: toNumber_(r[5]) || 0
+    });
+  }
+
+  return list;
+}
+
+function readProyeksi5Tahun_(ss) {
+  var sheet = ss.getSheetByName('Proyeksi 5 Tahun');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 150);
+  var lastCol = Math.min(sheet.getLastColumn(), 42);
+  if (lastRow < 13 || lastCol < 16) return [];
+
+  var rows = sheet.getRange(13, 1, lastRow - 12, lastCol).getValues();
+  var list = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var bidangRaw = toString_(r[2]);
+    var jabatan = toString_(r[4]);
+    if (!jabatan || !bidangRaw || bidangRaw.toLowerCase() === 'xxx') continue;
+
+    list.push({
+      bidang: normalizeBidangKode_(bidangRaw),
+      jabatan: jabatan,
+      eksistingPns: toNumber_(r[5]) || 0,
+      eksistingPppk: toNumber_(r[6]) || 0,
+      eksistingPppkPw: toNumber_(r[7]) || 0,
+      eksistingTotal: toNumber_(r[8]) || 0,
+      kebutuhanAbk: toNumber_(r[9]) || 0,
+      selisih: toNumber_(r[10]) || 0,
+      pensiun: {
+        '2026': toNumber_(r[11]) || 0,
+        '2027': toNumber_(r[12]) || 0,
+        '2028': toNumber_(r[13]) || 0,
+        '2029': toNumber_(r[14]) || 0,
+        '2030': toNumber_(r[15]) || 0
+      },
+      rekrutmen: {
+        '2026': {
+          cpns: toNumber_(r[16]) || 0,
+          polbit: toNumber_(r[17]) || 0,
+          stan: toNumber_(r[18]) || 0,
+          pppk: toNumber_(r[19]) || 0,
+          total: toNumber_(r[20]) || 0
+        },
+        '2027': {
+          cpns: toNumber_(r[21]) || 0,
+          polbit: toNumber_(r[22]) || 0,
+          stan: toNumber_(r[23]) || 0,
+          pppk: toNumber_(r[24]) || 0,
+          total: toNumber_(r[25]) || 0
+        },
+        '2028': {
+          cpns: toNumber_(r[26]) || 0,
+          polbit: toNumber_(r[27]) || 0,
+          stan: toNumber_(r[28]) || 0,
+          pppk: toNumber_(r[29]) || 0,
+          total: toNumber_(r[30]) || 0
+        },
+        '2029': {
+          cpns: toNumber_(r[31]) || 0,
+          polbit: toNumber_(r[32]) || 0,
+          stan: toNumber_(r[33]) || 0,
+          pppk: toNumber_(r[34]) || 0,
+          total: toNumber_(r[35]) || 0
+        },
+        '2030': {
+          cpns: toNumber_(r[36]) || 0,
+          polbit: toNumber_(r[37]) || 0,
+          stan: toNumber_(r[38]) || 0,
+          pppk: toNumber_(r[39]) || 0,
+          total: toNumber_(r[40]) || 0
+        }
+      },
+      totalProyeksi5Tahun: toNumber_(r[41]) || 0
+    });
+  }
+
+  return list;
+}
+
+function readInputProyeksi_(ss) {
+  var sheet = ss.getSheetByName('Input Proyeksi');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 200);
+  if (lastRow < 5) return [];
+
+  var rows = sheet.getRange(5, 1, lastRow - 4, 11).getValues();
+  var list = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var jabatan = toString_(r[4]);
+    if (!jabatan) continue;
+
+    list.push({
+      tahun: toNumber_(r[1]) || 0,
+      jenisPengadaan: toString_(r[2]) || '',
+      jenisFormasi: toString_(r[3]) || '',
+      jabatan: jabatan,
+      jenjangPendidikan: toString_(r[5]) || '',
+      kualifikasiPendidikan: toString_(r[6]) || '',
+      formasi: toNumber_(r[7]) || 0,
+      unitKerja: normalizeBidangKode_(r[8]),
+      realisasi: toNumber_(r[9]) || 0,
+      keterangan: toString_(r[10]) || ''
+    });
+  }
+
+  return list;
+}
+
+function readEvaluasiFormasi_(ss) {
+  var sheet = ss.getSheetByName('Evaluasi Realisasi Formasi');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 100);
+  if (lastRow < 6) return [];
+
+  var tahunEval = toNumber_(sheet.getRange(1, 2).getValue()) || 2024;
+  var rows = sheet.getRange(6, 1, lastRow - 5, 10).getValues();
+  var list = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var jabatan = toString_(r[3]);
+    if (!jabatan) continue;
+
+    list.push({
+      tahun: tahunEval,
+      jenisPengadaan: toString_(r[1]) || '',
+      jenisFormasi: toString_(r[2]) || '',
+      jabatan: jabatan,
+      kualifikasiPendidikan: toString_(r[4]) || '',
+      formasi: toNumber_(r[5]) || 0,
+      realisasi: toNumber_(r[6]) || 0,
+      sisaFormasi: toNumber_(r[7]) || 0,
+      unitKerja: toString_(r[8]) || '',
+      bidang: normalizeBidangKode_(r[8]),
+      keterangan: toString_(r[9]) || ''
+    });
+  }
+
+  return list;
+}
+
+function readTusi_(ss) {
+  var sheet = ss.getSheetByName('Tusi');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 200);
+  if (lastRow < 5) return [];
+
+  var rows = sheet.getRange(5, 1, lastRow - 4, 3).getValues();
+  var teams = [];
+  var currentTeam = null;
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var namaTim = toString_(r[0]);
+    var uraian = toString_(r[1]);
+    var anggota = splitCommaNames_(r[2]);
+
+    if (namaTim) {
+      var upperTim = namaTim.toUpperCase();
+      var bidangKode = 'UMUM';
+      if (upperTim.indexOf('PD ') === 0) bidangKode = 'PENDIDIKAN';
+      else if (upperTim.indexOf('PL ') === 0) bidangKode = 'PELATIHAN';
+
+      currentTeam = {
+        namaTim: namaTim,
+        bidang: bidangKode,
+        unitKerja: unitLabelFromKode_(bidangKode),
+        butirTusi: []
+      };
+      teams.push(currentTeam);
+    }
+
+    if (currentTeam && (uraian || anggota.length > 0)) {
+      currentTeam.butirTusi.push({
+        uraian: uraian || '-',
+        anggota: anggota
+      });
+    }
+  }
+
+  return teams;
+}
+
+function readDukPetaPegawai_(petaSs, sheetPeriod) {
+  var sheet = petaSs.getSheetByName('DUK');
+  if (!sheet) return [];
+
+  var lastRow = Math.min(sheet.getLastRow(), 500);
+  if (lastRow < 8) return [];
+
+  // Sheet DUK internal di 1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4:
+  // B=PEGAWAI(1), C=NIP(2), D=GOL(3), E=JABATAN(4), F=ESELON(5), G=BIDANG/BAGIAN(6), H=STATUS(7)
+  var rows = sheet.getRange(8, 1, lastRow - 7, 8).getValues();
+  var list = [];
+  var periodYearKey = String(sheetPeriod.year);
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var nama = toString_(r[1]);
+    var nip = toString_(r[2]);
+    if (!nama || !nip) continue;
+
+    var bidang = normalizeBidangKode_(r[6]);
+    var aktifPerTahun = {};
+    aktifPerTahun[periodYearKey] = [sheetPeriod.month];
+
+    list.push({
+      nama: nama,
+      nip: nip,
+      golongan: toString_(r[3]) || '',
+      jabatan: toString_(r[4]) || '',
+      kelasJabatan: '',
+      eselon: toString_(r[5]) || '',
+      status: (toString_(r[7]) || '').toUpperCase(),
+      satker: 'PPSDMPU',
+      bidangBagian: bidang,
+      statusAktifSaatIni: true,
+      aktifPerTahun: aktifPerTahun
+    });
+  }
+
+  return list;
 }
 
 // === Leave Resource ===

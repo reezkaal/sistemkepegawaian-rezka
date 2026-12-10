@@ -67,7 +67,7 @@ export default function Header({ onToggleMobileNav }: HeaderProps) {
             >
               <div className="hidden text-right leading-tight sm:block">
                 <div className="flex items-center justify-end gap-1.5">
-                  <p className="text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                  <p className="max-w-[140px] truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary md:max-w-[220px]">
                     {user.displayName}
                   </p>
                   {user.role && (

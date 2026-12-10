@@ -25,7 +25,7 @@
  */
 
 import { Link } from 'react-router-dom'
-import { Users, ShieldCheck, Briefcase, Building2, CalendarDays, FileText, Calendar, ArrowUpRight } from 'lucide-react'
+import { Users, ShieldCheck, Briefcase, Building2, CalendarDays, FileText, Network, Calendar, ArrowUpRight } from 'lucide-react'
 import StatCard, { StatCardSkeleton } from '@/components/dashboard/StatCard'
 import EmployeeQuickSearch from '@/components/dashboard/EmployeeQuickSearch'
 import StatusKepegawaianChart from '@/components/dashboard/StatusKepegawaianChart'
@@ -158,14 +158,24 @@ export default function Dashboard() {
                 <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
               </Link>
               {canAccessAdmin && (
-                <Link
-                  to="/persuratan"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Persuratan</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                </Link>
+                <>
+                  <Link
+                    to="/persuratan"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Persuratan</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/peta-jabatan"
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
+                  >
+                    <Network className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Peta Jabatan</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
+                  </Link>
+                </>
               )}
             </div>
           </div>

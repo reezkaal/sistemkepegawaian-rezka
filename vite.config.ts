@@ -187,6 +187,33 @@ export default defineConfig(({ mode }) => {
           .catch(next)
       })
 
+      server.middlewares.use('/api/peta-jabatan', (req, res, next) => {
+        verifyDevCaller(req.headers.authorization)
+          .then(async (auth) => {
+            if (!auth.ok) {
+              res.statusCode = auth.status
+              res.setHeader('Content-Type', 'application/json')
+              res.end(auth.body)
+              return
+            }
+            if (auth.role !== 'superadmin' && auth.role !== 'admin') {
+              res.statusCode = 403
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Akses ditolak. Fitur Peta Jabatan hanya untuk Superadmin dan Admin.' }))
+              return
+            }
+            const reqUrl = (req as { url?: string }).url ?? ''
+            const forceRefresh = reqUrl.includes('refresh=1')
+            const { status, body } = await proxyToGas(
+              forceRefresh ? 'peta-jabatan&refresh=1' : 'peta-jabatan',
+            )
+            res.statusCode = status
+            res.setHeader('Content-Type', 'application/json')
+            res.end(body)
+          })
+          .catch(next)
+      })
+
       // Dev proxy untuk /api/auth/create-user
       server.middlewares.use('/api/auth/create-user', async (req, res, next) => {
         if (req.method !== 'POST') {

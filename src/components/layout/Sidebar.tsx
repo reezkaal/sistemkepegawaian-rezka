@@ -6,10 +6,12 @@ import {
   Building2,
   CalendarDays,
   FileText,
+  Network,
   UserCog,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
@@ -30,15 +32,22 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/pegawai-upt', label: 'Pegawai UPT', icon: Building2, roles: ['superadmin', 'admin'] },
   { to: '/cuti', label: 'Cuti', icon: CalendarDays },
   { to: '/persuratan', label: 'Persuratan', icon: FileText, roles: ['superadmin', 'admin'] },
+  { to: '/peta-jabatan', label: 'Peta Jabatan', icon: Network, roles: ['superadmin', 'admin'] },
 ]
 
 interface SidebarProps {
   onNavigate?: () => void
+  onCloseMobile?: () => void
   collapsed?: boolean
   onToggleCollapse?: () => void
 }
 
-export default function Sidebar({ onNavigate, collapsed = false, onToggleCollapse }: SidebarProps) {
+export default function Sidebar({
+  onNavigate,
+  onCloseMobile,
+  collapsed = false,
+  onToggleCollapse,
+}: SidebarProps) {
   const { role, logout } = useAuth()
   const navigate = useNavigate()
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -83,9 +92,21 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
 
       <div className="relative z-10">
         {!collapsed && (
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/75">
-            Menu Utama
-          </p>
+          <div className="mb-2 flex items-center justify-between px-3">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/75">
+              Menu Utama
+            </p>
+            {onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Tutup menu"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         )}
         <ul className={collapsed ? 'space-y-2' : 'space-y-1.5'}>
           {visibleNavItems.map(({ to, label, icon: Icon }) => (

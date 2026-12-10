@@ -8,6 +8,7 @@ import Employees from '@/pages/Employees'
 import EmployeeDetail from '@/pages/EmployeeDetail'
 import Leave from '@/pages/Leave'
 import Persuratan from '@/pages/Persuratan'
+import PetaJabatan from '@/pages/PetaJabatan'
 import UserManagement from '@/pages/UserManagement'
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
                 <Route path="/pegawai" element={<Employees key="pusat" source="pusat" />} />
                 <Route path="/pegawai-upt" element={<Employees key="upt" source="upt" />} />
                 <Route path="/persuratan" element={<Persuratan />} />
+                <Route path="/peta-jabatan" element={<PetaJabatan />} />
                 <Route path="/kelola-pengguna" element={<UserManagement />} />
               </Route>
             </Route>

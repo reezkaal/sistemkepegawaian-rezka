@@ -46,6 +46,9 @@ function BackButton() {
     if (from === '/pegawai-upt') {
       backTo = '/pegawai-upt'
       label = 'Kembali ke Pegawai UPT'
+    } else if (from === '/peta-jabatan') {
+      backTo = '/peta-jabatan'
+      label = 'Kembali ke Peta Jabatan'
     } else if (from === '/dashboard') {
       backTo = '/dashboard'
       label = 'Kembali ke Dashboard'
