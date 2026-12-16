@@ -138,7 +138,7 @@ export default function PendidikanChart({ data, isLoading, totalPegawai }: Props
     'url(#pendGradCyan)',
     'url(#pendGradTeal)',
     'url(#pendGradViolet)',
-    'url(#pendGradAmber)',
+    'url(#pendGradGold)',
   ]
 
   return (
@@ -183,9 +183,9 @@ export default function PendidikanChart({ data, isLoading, totalPegawai }: Props
                   <stop offset="0%" stopColor="hsl(var(--violet))" stopOpacity={1} />
                   <stop offset="100%" stopColor="hsl(var(--pink))" stopOpacity={0.78} />
                 </linearGradient>
-                <linearGradient id="pendGradAmber" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--amber))" stopOpacity={1} />
-                  <stop offset="100%" stopColor="hsl(var(--orange))" stopOpacity={0.78} />
+                <linearGradient id="pendGradGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--chart-gold))" stopOpacity={1} />
+                  <stop offset="100%" stopColor="hsl(var(--chart-coral))" stopOpacity={0.82} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />

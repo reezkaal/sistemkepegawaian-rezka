@@ -148,9 +148,9 @@ export default function GolonganChart({ data, isLoading }: Props) {
     const roman = golongan.split('/')[0]?.trim().toUpperCase()
     if (roman === 'I') return 'url(#golGradTeal)'
     if (roman === 'II') return 'url(#golGradCyan)'
-    if (roman === 'III') return 'url(#golGradAmber)'
-    if (roman === 'IV') return 'url(#golGradOrange)'
-    return 'url(#golGradIndigo)'
+    if (roman === 'III') return 'url(#golGradEmerald)'
+    if (roman === 'IV') return 'url(#golGradViolet)'
+    return 'url(#golGradGold)'
   }
 
   return (
@@ -183,17 +183,17 @@ export default function GolonganChart({ data, isLoading }: Props) {
                   <stop offset="0%" stopColor="hsl(var(--cyan))" stopOpacity={1} />
                   <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.78} />
                 </linearGradient>
-                <linearGradient id="golGradAmber" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--amber))" stopOpacity={1} />
-                  <stop offset="100%" stopColor="hsl(var(--orange))" stopOpacity={0.78} />
+                <linearGradient id="golGradEmerald" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--success))" stopOpacity={1} />
+                  <stop offset="100%" stopColor="hsl(var(--teal))" stopOpacity={0.82} />
                 </linearGradient>
-                <linearGradient id="golGradOrange" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--orange))" stopOpacity={1} />
-                  <stop offset="100%" stopColor="hsl(var(--destructive))" stopOpacity={0.82} />
+                <linearGradient id="golGradViolet" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--violet))" stopOpacity={1} />
+                  <stop offset="100%" stopColor="hsl(var(--indigo))" stopOpacity={0.82} />
                 </linearGradient>
-                <linearGradient id="golGradIndigo" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--indigo))" stopOpacity={1} />
-                  <stop offset="100%" stopColor="hsl(var(--violet))" stopOpacity={0.78} />
+                <linearGradient id="golGradGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--chart-gold))" stopOpacity={1} />
+                  <stop offset="100%" stopColor="hsl(var(--chart-coral))" stopOpacity={0.85} />
                 </linearGradient>
               </defs>
               <CartesianGrid

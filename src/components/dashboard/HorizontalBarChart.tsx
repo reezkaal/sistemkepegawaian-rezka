@@ -25,14 +25,15 @@ interface HorizontalBarChartProps {
   /** Dipertahankan untuk kompatibilitas pemanggil */
   height?: number
   mutedLabels?: string[]
+  /** Lebar label kategori di layar >= sm agar nama panjang (mis. Satker) tidak terpotong */
+  wideLabels?: boolean
 }
 
 const RANK_GRADIENTS = [
   'linear-gradient(90deg, hsl(var(--teal)), hsl(var(--cyan)))',
   'linear-gradient(90deg, hsl(var(--cyan)), hsl(var(--primary)))',
-  'linear-gradient(90deg, hsl(var(--primary)), hsl(var(--indigo)))',
-  'linear-gradient(90deg, hsl(var(--indigo)), hsl(var(--violet)))',
-  'linear-gradient(90deg, hsl(var(--amber)), hsl(var(--orange)))',
+  'linear-gradient(90deg, hsl(var(--teal)), hsl(var(--success)))',
+  'linear-gradient(90deg, hsl(var(--primary) / 0.9), hsl(var(--cyan) / 0.85))',
 ]
 
 interface TooltipState {
@@ -84,6 +85,7 @@ export default function HorizontalBarChart({
   data,
   isLoading,
   mutedLabels = [],
+  wideLabels = false,
 }: HorizontalBarChartProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
 
@@ -126,14 +128,22 @@ export default function HorizontalBarChart({
               return (
                 <div
                   key={item.label}
-                  className="-mx-2 flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-accent/50"
+                  className={
+                    wideLabels
+                      ? '-mx-2 flex cursor-default flex-col gap-1 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-accent/50 sm:flex-row sm:items-center sm:gap-3'
+                      : '-mx-2 flex cursor-default items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-accent/50'
+                  }
                   onMouseEnter={(e) => showTooltip(e, item.label, item.jumlah, pct)}
                   onMouseMove={moveTooltip}
                   onMouseLeave={hideTooltip}
                 >
                   <span
                     title={item.label}
-                    className="w-24 shrink-0 truncate text-xs font-medium sm:w-28"
+                    className={
+                      wideLabels
+                        ? 'text-xs font-medium sm:w-44 sm:shrink-0 sm:truncate md:w-48'
+                        : 'w-24 shrink-0 truncate text-xs font-medium sm:w-28'
+                    }
                     style={{
                       color: muted ? 'hsl(var(--muted-foreground))' : 'hsl(var(--foreground))',
                     }}

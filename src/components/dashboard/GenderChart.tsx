@@ -14,14 +14,22 @@ import { Card, CardContent } from '@/components/ui/card'
 import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import type { GenderStat } from '@/types/dashboard'
 
-const GENDER_COLORS: Record<string, string> = {
-  'Laki-laki':      'hsl(var(--primary))',
-  'Perempuan':      'hsl(var(--pink))',
-  '(Belum Terisi)': 'hsl(var(--muted-foreground) / 0.45)',
+const GENDER_COLORS: Record<string, { fill: string; dot: string }> = {
+  'Laki-laki': { fill: 'url(#genderGradMale)', dot: 'hsl(var(--primary))' },
+  'Perempuan': { fill: 'url(#genderGradFemale)', dot: 'hsl(var(--pink))' },
+  '(Belum Terisi)': {
+    fill: 'hsl(var(--muted-foreground) / 0.45)',
+    dot: 'hsl(var(--muted-foreground) / 0.45)',
+  },
 }
 
 function getColor(label: string) {
-  return GENDER_COLORS[label] ?? 'hsl(var(--muted-foreground) / 0.45)'
+  return (
+    GENDER_COLORS[label] ?? {
+      fill: 'hsl(var(--muted-foreground) / 0.45)',
+      dot: 'hsl(var(--muted-foreground) / 0.45)',
+    }
+  )
 }
 
 interface Props {
@@ -90,10 +98,10 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
   const coveragePct = totalPegawai > 0 ? Math.round((terisi / totalPegawai) * 100) : 0
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-pink/60">
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-cyan/60">
       <ChartCardHeader
         icon={PieChartIcon}
-        tone="pink"
+        tone="cyan"
         title="Distribusi Gender"
         description={`Jumlah pegawai per jenis kelamin (${terisi} dari ${totalPegawai} pegawai)`}
         badge={!isLoading && totalPegawai > 0 ? `${coveragePct}% terisi` : undefined}
@@ -104,8 +112,8 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
         ) : data.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
-            <div className="relative min-h-[175px] w-full flex-1 max-h-60">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4">
+            <div className="relative h-[196px] w-[196px] shrink-0">
               {/* Label Total di tengah donut */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <p className="text-2xl font-bold tabular-nums text-foreground">{totalPegawai}</p>
@@ -113,14 +121,24 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
               </div>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="genderGradMale" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={1} />
+                      <stop offset="100%" stopColor="hsl(var(--cyan))" stopOpacity={0.88} />
+                    </linearGradient>
+                    <linearGradient id="genderGradFemale" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--pink))" stopOpacity={1} />
+                      <stop offset="100%" stopColor="hsl(var(--violet))" stopOpacity={0.86} />
+                    </linearGradient>
+                  </defs>
                   <Pie
                     data={data}
                     dataKey="jumlah"
                     nameKey="label"
                     cx="50%"
                     cy="50%"
-                    innerRadius="58%"
-                    outerRadius="84%"
+                    innerRadius={58}
+                    outerRadius={84}
                     paddingAngle={4}
                     cornerRadius={6}
                     strokeWidth={0}
@@ -129,7 +147,7 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
                     animationEasing="ease-out"
                   >
                     {data.map((d) => (
-                      <Cell key={d.label} fill={getColor(d.label)} />
+                      <Cell key={d.label} fill={getColor(d.label).fill} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
@@ -147,7 +165,7 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: getColor(d.label) }}
+                      style={{ background: getColor(d.label).dot }}
                     />
                     <span className="truncate text-xs font-medium text-foreground">
                       {d.label}

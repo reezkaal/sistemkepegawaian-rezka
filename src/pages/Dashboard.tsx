@@ -15,6 +15,7 @@ import PendidikanChart from '@/components/dashboard/PendidikanChart'
 import GenderChart from '@/components/dashboard/GenderChart'
 import UsiaChart from '@/components/dashboard/UsiaChart'
 import GolonganChart from '@/components/dashboard/GolonganChart'
+import ActivePositionsChart from '@/components/dashboard/ActivePositionsChart'
 import { useDashboardSummary } from '@/hooks/useDashboardSummary'
 import { useEmployeeCharts } from '@/hooks/useEmployeeCharts'
 import { useAuth } from '@/hooks/useAuth'
@@ -210,16 +211,16 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Status & Unit Kerja */}
-      <section aria-label="Status dan unit kerja">
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
-          <div className="h-full lg:col-span-1">
+      {/* Status Kepegawaian (2 kol kiri) + Distribusi Satker (3 kol kanan) — posisi asli dipertahankan */}
+      <section aria-label="Status dan distribusi satker">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
+          <div className="h-full lg:col-span-2">
             <StatusKepegawaianChart
               data={chartData?.statusKepegawaian ?? []}
               isLoading={chartLoading}
             />
           </div>
-          <div className="h-full lg:col-span-1">
+          <div className="h-full lg:col-span-3">
             <HorizontalBarChart
               title="Distribusi Satker"
               description="Jumlah pegawai PPSDMPU dan seluruh UPT"
@@ -227,19 +228,23 @@ export default function Dashboard() {
               isLoading={chartLoading}
               barColor="hsl(var(--teal))"
               height={orgChartHeight}
-            />
-          </div>
-          <div className="h-full lg:col-span-1">
-            <HorizontalBarChart
-              title="Distribusi Bidang/Bagian"
-              description="Jumlah pegawai per bidang atau bagian"
-              data={bidangData}
-              isLoading={chartLoading}
-              barColor="hsl(var(--teal))"
-              height={orgChartHeight}
+              wideLabels
             />
           </div>
         </div>
+      </section>
+
+      {/* Distribusi Bidang/Bagian berdiri ringkas sesuai tinggi kontennya (tanpa ruang kosong berlebih) */}
+      <section aria-label="Distribusi bidang atau bagian">
+        <HorizontalBarChart
+          title="Distribusi Bidang/Bagian"
+          description="Jumlah pegawai aktif PPSDMPU per bidang atau bagian"
+          data={bidangData}
+          isLoading={chartLoading}
+          barColor="hsl(var(--teal))"
+          height={orgChartHeight}
+          wideLabels
+        />
       </section>
 
       {/* Pendidikan */}
@@ -250,6 +255,13 @@ export default function Dashboard() {
           totalPegawai={chartData?.totalPegawai}
         />
       </section>
+
+      {/* Sebaran Jabatan Aktif PPSDMPU (khusus Admin/Superadmin) */}
+      {canAccessAdmin && (
+        <section aria-label="Sebaran jabatan aktif di kantor">
+          <ActivePositionsChart />
+        </section>
+      )}
     </div>
   )
 }

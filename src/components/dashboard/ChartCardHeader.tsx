@@ -2,12 +2,24 @@ import type { LucideIcon } from 'lucide-react'
 import { CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
-export type ChartHeaderTone = 'primary' | 'amber' | 'violet' | 'pink' | 'success' | 'teal' | 'indigo'
+export type ChartHeaderTone =
+  | 'primary'
+  | 'cyan'
+  | 'amber'
+  | 'violet'
+  | 'pink'
+  | 'success'
+  | 'teal'
+  | 'indigo'
 
 const TONE_MAP: Record<ChartHeaderTone, { icon: string; badge: string }> = {
   primary: {
     icon: 'bg-primary/12 text-primary ring-1 ring-primary/20',
     badge: 'bg-primary/10 text-primary',
+  },
+  cyan: {
+    icon: 'bg-cyan/12 text-cyan ring-1 ring-cyan/20',
+    badge: 'bg-cyan/10 text-cyan',
   },
   amber: {
     icon: 'bg-amber/12 text-amber ring-1 ring-amber/20',

@@ -121,7 +121,7 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
       {isUpt ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
           <SummaryChip icon={Users} label="Total Pegawai UPT" value={summary.total} tone="violet" />
-          <SummaryChip icon={Building2} label="Satker UPT" value={satkerOptions.length} tone="primary" />
+          <SummaryChip icon={Building2} label="Satker UPT" value={satkerOptions.length} tone="cyan" />
           <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
           <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="success" />
           <SummaryChip
@@ -154,7 +154,7 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
             onClick={() => setAktifFilter((prev) => (prev === 'tidak_aktif' ? '' : 'tidak_aktif'))}
           />
           <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
-          <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="success" />
+          <SummaryChip icon={Briefcase} label="Pegawai PPPK" value={summary.totalPPPK} tone="cyan" />
           <SummaryChip
             icon={HelpCircle}
             label="Pegawai OS"

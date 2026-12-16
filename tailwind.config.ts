@@ -60,6 +60,10 @@ export default {
           DEFAULT: 'hsl(var(--indigo))',
           foreground: 'hsl(var(--indigo-foreground))',
         },
+        pink: {
+          DEFAULT: 'hsl(var(--pink))',
+          foreground: 'hsl(var(--pink-foreground))',
+        },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',

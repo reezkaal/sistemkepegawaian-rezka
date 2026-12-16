@@ -17,17 +17,17 @@ import { Card, CardContent } from '@/components/ui/card'
 import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import type { StatusKepegawaianStat } from '@/types/dashboard'
 
-const STATUS_COLORS: Record<string, string> = {
-  'PNS': 'hsl(var(--primary))',
-  'PPPK': 'hsl(var(--success))',
-  'CPNS': 'hsl(var(--cyan))',
-  'PPPK PARUH WAKTU': 'hsl(var(--violet))',
-  'Tanpa Status': 'hsl(var(--amber))',
-  '(Belum Terisi)': 'hsl(var(--amber))',
+const STATUS_COLORS: Record<string, { fill: string; dot: string }> = {
+  'PNS': { fill: 'url(#statusGradPns)', dot: 'hsl(var(--primary))' },
+  'PPPK': { fill: 'url(#statusGradPppk)', dot: 'hsl(var(--success))' },
+  'CPNS': { fill: 'hsl(var(--cyan))', dot: 'hsl(var(--cyan))' },
+  'PPPK PARUH WAKTU': { fill: 'hsl(var(--violet))', dot: 'hsl(var(--violet))' },
+  'Tanpa Status': { fill: 'url(#statusGradOs)', dot: 'hsl(var(--chart-gold))' },
+  '(Belum Terisi)': { fill: 'url(#statusGradOs)', dot: 'hsl(var(--chart-gold))' },
 }
 const FALLBACK_COLORS = [
-  'hsl(var(--cyan))',
-  'hsl(var(--warning))',
+  { fill: 'hsl(var(--cyan))', dot: 'hsl(var(--cyan))' },
+  { fill: 'hsl(var(--chart-coral))', dot: 'hsl(var(--chart-coral))' },
 ]
 
 function getColor(status: string, index: number) {
@@ -104,10 +104,10 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
   const total = data.reduce((s, d) => s + d.jumlah, 0)
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-success/60">
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-primary/60">
       <ChartCardHeader
         icon={UserCheck}
-        tone="success"
+        tone="primary"
         title="Status Kepegawaian"
         description="Jumlah pegawai per status kepegawaian"
         badge={!isLoading && data.length > 0 ? `${data.length} status` : undefined}
@@ -118,8 +118,8 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
         ) : data.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
-            <div className="relative min-h-[175px] w-full flex-1 max-h-60">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4">
+            <div className="relative h-[196px] w-[196px] shrink-0">
               {/* Label Total di tengah donut */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <p className="text-2xl font-bold tabular-nums text-foreground">{total}</p>
@@ -127,14 +127,28 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
               </div>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="statusGradPns" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={1} />
+                      <stop offset="100%" stopColor="hsl(var(--cyan))" stopOpacity={0.9} />
+                    </linearGradient>
+                    <linearGradient id="statusGradPppk" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--success))" stopOpacity={1} />
+                      <stop offset="100%" stopColor="hsl(var(--cyan))" stopOpacity={0.88} />
+                    </linearGradient>
+                    <linearGradient id="statusGradOs" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="hsl(var(--chart-gold))" stopOpacity={1} />
+                      <stop offset="100%" stopColor="hsl(var(--chart-coral))" stopOpacity={0.88} />
+                    </linearGradient>
+                  </defs>
                   <Pie
                     data={data}
                     dataKey="jumlah"
                     nameKey="status"
                     cx="50%"
                     cy="50%"
-                    innerRadius="58%"
-                    outerRadius="84%"
+                    innerRadius={58}
+                    outerRadius={84}
                     paddingAngle={4}
                     cornerRadius={6}
                     strokeWidth={0}
@@ -143,7 +157,7 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
                     animationEasing="ease-out"
                   >
                     {data.map((d, index) => (
-                      <Cell key={d.status} fill={getColor(d.status, index)} />
+                      <Cell key={d.status} fill={getColor(d.status, index).fill} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
@@ -165,7 +179,7 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: getColor(d.status, index) }}
+                      style={{ background: getColor(d.status, index).dot }}
                     />
                     <span className="truncate text-xs font-medium text-foreground">
                       {displayLabel(d.status)}
