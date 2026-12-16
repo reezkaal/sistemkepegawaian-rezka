@@ -1,6 +1,6 @@
 import type { Employee, JenisKelamin, StatusKepegawaian } from '@/types/employee'
 import type { LeaveMonthUsage, LeaveRecord, LeaveTypeUsage, LeaveYearValue } from '@/types/leave'
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchWithAuth } from '@/lib/authFetch'
 
 /**
  * Data source REMOTE — lihat kontrak JSON lengkap di
@@ -98,17 +98,6 @@ export function invalidateRemoteLeaveCache(): void {
   pendingLeaveRequest = null
 }
 
-async function getAuthHeaders(): Promise<HeadersInit> {
-  if (!isSupabaseConfigured) return {}
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session?.access_token) {
-    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.')
-  }
-  return {
-    Authorization: `Bearer ${session.access_token}`,
-  }
-}
-
 async function parseArrayResponse<T>(response: Response, errorLabel: string): Promise<T[]> {
   if (!response.ok) {
     throw new Error(`Gagal mengambil ${errorLabel} (HTTP ${response.status}).`)
@@ -128,9 +117,9 @@ function fetchEmployeeEndpoint(
   endpoint: '/api/employees' | '/api/upt',
   errorLabel: string,
 ): Promise<RemoteEmployeeRow[]> {
-  return getAuthHeaders()
-    .then((headers) => fetch(endpoint, { headers }))
-    .then((response) => parseArrayResponse<RemoteEmployeeRow>(response, errorLabel))
+  return fetchWithAuth(endpoint).then((response) =>
+    parseArrayResponse<RemoteEmployeeRow>(response, errorLabel),
+  )
 }
 
 function fetchEmployees(): Promise<RemoteEmployeeRow[]> {
@@ -165,8 +154,7 @@ function fetchUpt(): Promise<RemoteEmployeeRow[]> {
 function fetchLeave(): Promise<RemoteLeaveYearRow[]> {
   if (pendingLeaveRequest !== null) return pendingLeaveRequest
 
-  pendingLeaveRequest = getAuthHeaders()
-    .then((headers) => fetch('/api/leave', { headers }))
+  pendingLeaveRequest = fetchWithAuth('/api/leave')
     .then((response) => parseArrayResponse<RemoteLeaveYearRow>(response, 'data cuti'))
     .catch((err: unknown) => {
       pendingLeaveRequest = null

@@ -8,7 +8,7 @@
  */
 
 import type { NaskahItem, PersuratanDataResult, PersuratanFilter } from '@/types/persuratan'
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchWithAuth } from '@/lib/authFetch'
 
 const DATA_SOURCE: 'mock' | 'remote' =
   import.meta.env.VITE_DATA_SOURCE === 'remote' ? 'remote' : 'mock'
@@ -272,17 +272,6 @@ const MOCK_DATA: NaskahItem[] = MOCK_DATA_RAW.map((item) => ({
   typeNaskah: item.kelompokNaskah === 'Naskah Keluar' ? 'Konvensional' : null,
 }))
 
-async function getAuthHeaders(): Promise<HeadersInit> {
-  if (!isSupabaseConfigured) return {}
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session?.access_token) {
-    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.')
-  }
-  return {
-    Authorization: `Bearer ${session.access_token}`,
-  }
-}
-
 /** Ambil semua naskah dari sumber data. */
 export async function getNaskahList(): Promise<PersuratanDataResult> {
   if (DATA_SOURCE === 'mock') {
@@ -291,8 +280,7 @@ export async function getNaskahList(): Promise<PersuratanDataResult> {
   }
 
   try {
-    const headers = await getAuthHeaders()
-    const res = await fetch('/api/persuratan', { headers })
+    const res = await fetchWithAuth('/api/persuratan')
     if (!res.ok) {
       let msg = `HTTP ${res.status}`
       try {

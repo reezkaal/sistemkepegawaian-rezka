@@ -1,4 +1,5 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { fetchWithAuth } from '@/lib/authFetch'
 
 export type GasUrlSource = 'database' | 'env' | 'none'
 
@@ -24,20 +25,9 @@ async function requestApiConfig<T>(
     throw new Error('Supabase belum dikonfigurasi pada environment aplikasi.')
   }
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-
-  if (!session) {
-    throw new Error('Sesi autentikasi tidak ditemukan. Silakan login kembali.')
-  }
-
-  const response = await fetch('/api/settings/api-config', {
+  const response = await fetchWithAuth('/api/settings/api-config', {
     method,
-    headers: {
-      ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
-      Authorization: `Bearer ${session.access_token}`,
-    },
+    headers: method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
     ...(method === 'POST' && body ? { body: JSON.stringify(body) } : {}),
   })
 

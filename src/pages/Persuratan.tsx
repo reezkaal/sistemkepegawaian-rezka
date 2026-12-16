@@ -93,7 +93,7 @@ export default function Persuratan() {
           <div>
             <p className="font-semibold">Gagal memuat data persuratan.</p>
             <p className="mt-0.5 text-destructive/85">
-              Periksa koneksi internet Anda lalu klik tombol Refresh untuk mencoba lagi.
+              {error ?? 'Periksa koneksi internet Anda lalu klik tombol Refresh untuk mencoba lagi.'}
             </p>
           </div>
         </div>

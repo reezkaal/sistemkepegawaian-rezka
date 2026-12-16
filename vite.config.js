@@ -73,7 +73,7 @@ export default defineConfig(function (_a) {
             var _this = this;
             if (!gasUrl && !supabaseUrl)
                 return;
-            var TIMEOUT_MS = 45000;
+            var TIMEOUT_MS = 65000;
             var GAS_EXEC_RE = /^\/macros\/(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec$/;
             function validateDevGasUrl(rawUrl) {
                 var trimmed = rawUrl.trim();
@@ -171,7 +171,7 @@ export default defineConfig(function (_a) {
             }
             function proxyToGas(resource) {
                 return __awaiter(this, void 0, void 0, function () {
-                    var resolved, controller, timeout, upstream, data, err_1, isAbort;
+                    var resolved, controller, timeout, upstream, data, err_1, isAbort, detail;
                     var _a;
                     return __generator(this, function (_b) {
                         switch (_b.label) {
@@ -217,9 +217,14 @@ export default defineConfig(function (_a) {
                                 err_1 = _b.sent();
                                 clearTimeout(timeout);
                                 isAbort = err_1 instanceof Error && err_1.name === 'AbortError';
+                                detail = err_1 instanceof Error ? err_1.message : 'unknown';
                                 return [2 /*return*/, {
                                         status: isAbort ? 504 : 502,
-                                        body: JSON.stringify({ error: isAbort ? 'Upstream timeout' : 'Proxy error' }),
+                                        body: JSON.stringify({
+                                            error: isAbort
+                                                ? 'Koneksi ke Google Apps Script timeout. Data persuratan cukup besar, silakan klik Refresh sekali lagi.'
+                                                : "Proxy error: ".concat(detail),
+                                        }),
                                     }];
                             case 6: return [2 /*return*/];
                         }

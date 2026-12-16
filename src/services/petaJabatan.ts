@@ -6,7 +6,7 @@
  * - 'remote' -> fetch ke /api/peta-jabatan dengan JWT Supabase (khusus superadmin & admin).
  */
 
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchWithAuth } from '@/lib/authFetch'
 import { mockPetaJabatanDataset } from '@/mock/petaJabatan'
 import type {
   BezettingSourceMode,
@@ -36,19 +36,6 @@ export function invalidatePetaJabatanCache(): void {
   pendingRequest = null
 }
 
-async function getAuthHeaders(): Promise<HeadersInit> {
-  if (!isSupabaseConfigured) return {}
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  if (!session?.access_token) {
-    throw new Error('Sesi login tidak ditemukan. Silakan login kembali.')
-  }
-  return {
-    Authorization: `Bearer ${session.access_token}`,
-  }
-}
-
 export async function getPetaJabatanData(options?: {
   forceRefresh?: boolean
 }): Promise<PetaJabatanDataset> {
@@ -66,9 +53,8 @@ export async function getPetaJabatanData(options?: {
   if (pendingRequest !== null) return pendingRequest
 
   pendingRequest = (async () => {
-    const headers = await getAuthHeaders()
     const endpoint = isForce ? '/api/peta-jabatan?refresh=1' : '/api/peta-jabatan'
-    const response = await fetch(endpoint, { headers })
+    const response = await fetchWithAuth(endpoint)
 
     if (!response.ok) {
       let detail = ''

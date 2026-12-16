@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
     configureServer(server) {
       if (!gasUrl && !supabaseUrl) return
 
-      const TIMEOUT_MS = 45_000
+      const TIMEOUT_MS = 65_000
       const GAS_EXEC_RE = /^\/macros\/(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec$/
 
       function validateDevGasUrl(rawUrl: string): { ok: true; normalizedUrl: string } | { ok: false; error: string } {
@@ -152,9 +152,14 @@ export default defineConfig(({ mode }) => {
         } catch (err: unknown) {
           clearTimeout(timeout)
           const isAbort = err instanceof Error && err.name === 'AbortError'
+          const detail = err instanceof Error ? err.message : 'unknown'
           return {
             status: isAbort ? 504 : 502,
-            body: JSON.stringify({ error: isAbort ? 'Upstream timeout' : 'Proxy error' }),
+            body: JSON.stringify({
+              error: isAbort
+                ? 'Koneksi ke Google Apps Script timeout. Data persuratan cukup besar, silakan klik Refresh sekali lagi.'
+                : `Proxy error: ${detail}`,
+            }),
           }
         }
       }
