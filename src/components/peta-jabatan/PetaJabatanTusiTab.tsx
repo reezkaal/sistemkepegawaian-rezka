@@ -4,7 +4,7 @@ import { ArrowUpRight, Search, Users } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar } from '@/components/ui/compact-filter-bar'
 import { normalizeTextKey } from '@/services/petaJabatan'
 import type { PemangkuPersonLink, TusiTimItem } from '@/types/petaJabatan'
 
@@ -24,9 +24,6 @@ const selectCls =
   'hover:border-border hover:bg-background focus:border-primary/50 focus:bg-background ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'transition-colors duration-200 cursor-pointer'
-
-const labelCls =
-  'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
 
 export default function PetaJabatanTusiTab({
   tusiTim,
@@ -65,17 +62,14 @@ export default function PetaJabatanTusiTab({
 
   return (
     <div className="space-y-4">
-      {/* Kartu Filter & Pencarian — selaras dengan menu Pegawai & Persuratan */}
+      {/* Kartu Filter & Pencarian ringkas */}
       <Card>
-        <CardContent className="p-4 sm:p-5">
-          <div className="space-y-4">
-            <FilterHeader activeCount={activeCount} onReset={handleReset} />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="tusi-filter-cari" className={labelCls}>
-                  Cari Tim, Tugas, atau Anggota
-                </label>
+        <CardContent className="p-3 sm:p-4">
+          <CompactFilterBar
+            totalActiveCount={activeCount}
+            onReset={handleReset}
+            primary={
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_220px]">
                 <div className="relative">
                   <Search
                     className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -83,6 +77,7 @@ export default function PetaJabatanTusiTab({
                   />
                   <input
                     id="tusi-filter-cari"
+                    aria-label="Cari tim, tugas, atau anggota"
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -90,14 +85,10 @@ export default function PetaJabatanTusiTab({
                     className={`${inputCls} pl-8`}
                   />
                 </div>
-              </div>
 
-              <div>
-                <label htmlFor="tusi-filter-unit" className={labelCls}>
-                  Unit Kerja
-                </label>
                 <select
                   id="tusi-filter-unit"
+                  aria-label="Unit Kerja"
                   value={unitFilter}
                   onChange={(e) => setUnitFilter(e.target.value)}
                   className={selectCls}
@@ -110,8 +101,8 @@ export default function PetaJabatanTusiTab({
                   ))}
                 </select>
               </div>
-            </div>
-          </div>
+            }
+          />
         </CardContent>
       </Card>
 

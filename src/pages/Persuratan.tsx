@@ -110,7 +110,7 @@ export default function Persuratan() {
 
       {/* Filter & Pencarian */}
       <Card>
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-3 sm:p-4">
           <PersuratanFilters
             filter={filter}
             onChange={setFilter}

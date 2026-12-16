@@ -64,12 +64,12 @@ const TONE_STYLES: Record<StatTone, { icon: string; card: string; watermark: str
 // Varian bold: gradasi solid pekat (kontras teks putih >= 4.5:1) untuk KPI utama.
 const BOLD_GRADIENTS: Record<StatTone, string> = {
   primary: 'from-[#1D42B3] via-[#2A4EC1] to-[#3F6AE8]',
-  success: 'from-[#047857] via-[#0A8466] to-[#0F766E]',
+  success: 'from-[#047857] via-[#059669] to-[#0D9488]',
   warning: 'from-[#A14A06] via-[#B45309] to-[#C2410C]',
-  cyan: 'from-[#0E7490] via-[#0F7FA0] to-[#0369A1]',
+  cyan: 'from-[#0E7490] via-[#0284C7] to-[#0891B2]',
   violet: 'from-[#6D28D9] via-[#5B3FD9] to-[#4F46E5]',
-  orange: 'from-[#C2410C] via-[#C2410C] to-[#B91C1C]',
-  amber: 'from-[#A14A06] via-[#B45309] to-[#C2410C]',
+  orange: 'from-[#B45309] via-[#C2410C] to-[#DC4A1F]',
+  amber: 'from-[#B45309] via-[#C2410C] to-[#D97706]',
 }
 
 export default function StatCard({

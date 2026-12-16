@@ -4,7 +4,7 @@
  */
 
 import { Search } from 'lucide-react'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar } from '@/components/ui/compact-filter-bar'
 import { TAHUN_OPTIONS } from '@/hooks/useLeaveTable'
 
 interface LeaveYearFiltersProps {
@@ -30,8 +30,6 @@ const selectCls =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'transition-colors duration-200 cursor-pointer'
 
-const labelCls = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
-
 export default function LeaveYearFilters({
   namaQuery,
   onNamaQueryChange,
@@ -49,14 +47,11 @@ export default function LeaveYearFilters({
   ].filter(Boolean).length
 
   return (
-    <div className="space-y-4">
-      <FilterHeader activeCount={activeCount} onReset={onReset} />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-          <label htmlFor="cuti-filter-nama" className={labelCls}>
-            Cari Nama
-          </label>
+    <CompactFilterBar
+      totalActiveCount={activeCount}
+      onReset={onReset}
+      primary={
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_116px]">
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -64,19 +59,15 @@ export default function LeaveYearFilters({
             />
             <input
               id="cuti-filter-nama"
+              aria-label="Cari berdasarkan nama"
               type="search"
               value={namaQuery}
               onChange={(e) => onNamaQueryChange(e.target.value)}
-              placeholder="Cari berdasarkan nama..."
+              placeholder="Cari nama pegawai..."
               className={`${inputCls} pl-8`}
             />
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="cuti-filter-nip" className={labelCls}>
-            Cari NIP
-          </label>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -84,21 +75,18 @@ export default function LeaveYearFilters({
             />
             <input
               id="cuti-filter-nip"
+              aria-label="Cari berdasarkan NIP"
               type="search"
               value={nipQuery}
               onChange={(e) => onNipQueryChange(e.target.value)}
-              placeholder="Cari berdasarkan NIP..."
+              placeholder="Cari NIP..."
               className={`${inputCls} pl-8`}
             />
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="cuti-filter-tahun" className={labelCls}>
-            Tahun
-          </label>
           <select
             id="cuti-filter-tahun"
+            aria-label="Tahun cuti"
             value={String(tahunFilter)}
             onChange={(e) => onTahunFilterChange(Number(e.target.value))}
             className={selectCls}
@@ -110,7 +98,7 @@ export default function LeaveYearFilters({
             ))}
           </select>
         </div>
-      </div>
-    </div>
+      }
+    />
   )
 }

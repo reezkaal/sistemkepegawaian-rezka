@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar, type FilterChipItem } from '@/components/ui/compact-filter-bar'
 import type { PersuratanFilter } from '@/types/persuratan'
 
 interface Props {
@@ -33,42 +34,71 @@ export default function PersuratanFilters({
   jenisOptions,
   typeOptions,
 }: Props) {
+  const [isExpanded, setIsExpanded] = useState(false)
+
   function set(key: keyof PersuratanFilter, value: string) {
     onChange({ ...filter, [key]: value })
   }
 
   const activeFilterCount = Object.values(filter).filter(Boolean).length
+  const advancedCount = [
+    filter.searchKonseptor,
+    filter.kelompokNaskah,
+    filter.jenisNaskah,
+    filter.typeNaskah,
+    filter.tanggalMulai,
+    filter.tanggalSelesai,
+  ].filter(Boolean).length
+
+  const activeChips: FilterChipItem[] = [
+    ...(filter.searchKonseptor
+      ? [{ key: 'konseptor', label: `Konseptor: ${filter.searchKonseptor}`, onClear: () => set('searchKonseptor', '') }]
+      : []),
+    ...(filter.kelompokNaskah
+      ? [{ key: 'kelompok', label: `Kelompok: ${filter.kelompokNaskah}`, onClear: () => set('kelompokNaskah', '') }]
+      : []),
+    ...(filter.jenisNaskah
+      ? [{ key: 'jenis', label: `Jenis: ${filter.jenisNaskah}`, onClear: () => set('jenisNaskah', '') }]
+      : []),
+    ...(filter.typeNaskah
+      ? [{ key: 'type', label: `Type: ${filter.typeNaskah}`, onClear: () => set('typeNaskah', '') }]
+      : []),
+    ...(filter.tanggalMulai
+      ? [{ key: 'mulai', label: `Dari: ${filter.tanggalMulai}`, onClear: () => set('tanggalMulai', '') }]
+      : []),
+    ...(filter.tanggalSelesai
+      ? [{ key: 'selesai', label: `Sampai: ${filter.tanggalSelesai}`, onClear: () => set('tanggalSelesai', '') }]
+      : []),
+  ]
 
   return (
-    <div className="space-y-4">
-      {/* Baris judul filter ringkas dengan status aktif */}
-      <FilterHeader activeCount={activeFilterCount} onReset={onReset} />
-
-      {/* Grid 4 Kolom Simetris */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {/* Baris 1: Uraian Informasi (2 kolom) */}
-        <div className="col-span-1 md:col-span-2 lg:col-span-2">
-          <label htmlFor="f-uraian" className={labelCls}>
-            Uraian Informasi
-          </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
-              aria-hidden="true"
-            />
-            <input
-              id="f-uraian"
-              type="search"
-              placeholder="Cari perihal atau uraian naskah..."
-              value={filter.searchUraian}
-              onChange={(e) => set('searchUraian', e.target.value)}
-              className={`${inputCls} pl-8`}
-            />
-          </div>
+    <CompactFilterBar
+      totalActiveCount={activeFilterCount}
+      advancedCount={advancedCount}
+      isExpanded={isExpanded}
+      onToggleExpand={() => setIsExpanded((prev) => !prev)}
+      onReset={onReset}
+      activeChips={activeChips}
+      primary={
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
+            aria-hidden="true"
+          />
+          <input
+            id="f-uraian"
+            aria-label="Cari perihal atau uraian naskah"
+            type="search"
+            placeholder="Cari perihal, nomor, atau uraian naskah..."
+            value={filter.searchUraian}
+            onChange={(e) => set('searchUraian', e.target.value)}
+            className={`${inputCls} pl-8`}
+          />
         </div>
-
-        {/* Baris 1: Konseptor / OPR (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
           <label htmlFor="f-konseptor" className={labelCls}>
             Konseptor / OPR
           </label>
@@ -88,8 +118,7 @@ export default function PersuratanFilters({
           </div>
         </div>
 
-        {/* Baris 1: Kelompok Naskah (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+        <div>
           <label htmlFor="f-kelompok" className={labelCls}>
             Kelompok Naskah
           </label>
@@ -108,8 +137,7 @@ export default function PersuratanFilters({
           </select>
         </div>
 
-        {/* Baris 2: Jenis Naskah Dropdown (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+        <div>
           <label htmlFor="f-jenis" className={labelCls}>
             Jenis Naskah
           </label>
@@ -128,8 +156,7 @@ export default function PersuratanFilters({
           </select>
         </div>
 
-        {/* Baris 2: Type Naskah Dropdown (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+        <div>
           <label htmlFor="f-type" className={labelCls}>
             Type Naskah
           </label>
@@ -148,8 +175,7 @@ export default function PersuratanFilters({
           </select>
         </div>
 
-        {/* Baris 2: Tanggal Dari (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+        <div>
           <label htmlFor="f-tgl-mulai" className={labelCls}>
             Tanggal Dari
           </label>
@@ -162,8 +188,7 @@ export default function PersuratanFilters({
           />
         </div>
 
-        {/* Baris 2: Tanggal Sampai (1 kolom) */}
-        <div className="col-span-1 md:col-span-1 lg:col-span-1">
+        <div>
           <label htmlFor="f-tgl-selesai" className={labelCls}>
             Tanggal Sampai
           </label>
@@ -176,6 +201,6 @@ export default function PersuratanFilters({
           />
         </div>
       </div>
-    </div>
+    </CompactFilterBar>
   )
 }

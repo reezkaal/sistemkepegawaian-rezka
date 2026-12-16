@@ -176,7 +176,7 @@ export default function Leave() {
       </div>
 
       <Card>
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-3 sm:p-4">
           <LeaveYearFilters
             namaQuery={namaQuery}
             onNamaQueryChange={setNamaQuery}

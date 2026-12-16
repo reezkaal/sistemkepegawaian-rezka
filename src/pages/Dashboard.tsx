@@ -65,19 +65,19 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Hero ekspresif penuh warna — sambutan, tanggal hari ini, dan ilustrasi vektor PPSDMPU */}
+      {/* Hero ekspresif bernuansa Sunset Coral — hangat & kontras terhadap sidebar biru dan kartu KPI */}
       <section
         aria-label="Sambutan"
-        className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-[#1D42B3] via-[#2A4EC1] to-[#5B3FD9] p-5 text-white shadow-popover dark:border-primary/40 dark:from-[#162F7A] dark:via-[#223B95] dark:to-[#432B9E] sm:px-7 sm:py-6"
+        className="relative overflow-hidden rounded-2xl border border-white/20 bg-gradient-to-br from-[#B8323B] via-[#D44A3E] to-[#E26546] p-5 text-white shadow-popover dark:border-white/15 dark:from-[#8E232E] dark:via-[#A93530] dark:to-[#C04D36] sm:px-7 sm:py-6"
       >
         {/* Pendar cahaya lembut di sudut kanan atas & kiri bawah */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-cyan/30 blur-3xl"
+          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-amber-200/25 blur-3xl"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-violet/35 blur-3xl"
+          className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-white/15 blur-3xl"
         />
 
         {/* Ilustrasi vektor penerbangan / radar orbit PPSDMPU */}
@@ -89,9 +89,9 @@ export default function Dashboard() {
         >
           <defs>
             <linearGradient id="heroArcGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-              <stop offset="60%" stopColor="#67E8F9" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.25" />
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+              <stop offset="60%" stopColor="#FDE68A" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="#FECDD3" stopOpacity="0.30" />
             </linearGradient>
           </defs>
           <circle cx="282" cy="75" r="106" stroke="url(#heroArcGrad)" strokeWidth="1.25" strokeDasharray="5 6" />
@@ -103,8 +103,8 @@ export default function Dashboard() {
             strokeWidth="2"
             strokeLinecap="round"
           />
-          <circle cx="164" cy="84" r="4" fill="#67E8F9" fillOpacity="0.85" />
-          <circle cx="226" cy="58" r="3" fill="#FFFFFF" fillOpacity="0.75" />
+          <circle cx="164" cy="84" r="4" fill="#FDE68A" fillOpacity="0.9" />
+          <circle cx="226" cy="58" r="3" fill="#FFFFFF" fillOpacity="0.8" />
           <path
             d="M294 37L266 49L278 53L275 66L294 37Z"
             fill="#FFFFFF"
@@ -163,7 +163,7 @@ export default function Dashboard() {
                 label="PNS"
                 value={summary.totalPNS}
                 icon={ShieldCheck}
-                tone="primary"
+                tone="cyan"
                 variant="bold"
               />
               <StatCard

@@ -376,7 +376,7 @@ export default function PetaJabatanFormasiTab({
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-3 sm:p-4">
           <PetaJabatanFilterCard
             searchQuery={searchQuery}
             onSearchQueryChange={(v) => {

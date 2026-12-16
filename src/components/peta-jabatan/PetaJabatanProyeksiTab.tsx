@@ -3,7 +3,7 @@ import { CalendarRange, Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar } from '@/components/ui/compact-filter-bar'
 import Pagination from '@/components/ui/pagination'
 import { usePagedRows } from '@/components/peta-jabatan/petaJabatanUtils'
 import { cn } from '@/lib/utils'
@@ -35,9 +35,6 @@ const selectCls =
   'hover:border-border hover:bg-background focus:border-primary/50 focus:bg-background ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'transition-colors duration-200 cursor-pointer'
-
-const labelCls =
-  'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
 
 const MAX_SHORT_STATUS_LEN = 26
 
@@ -303,22 +300,19 @@ export default function PetaJabatanProyeksiTab({
         })}
       </div>
 
-      {/* Kartu Filter & Pencarian */}
+      {/* Kartu Filter & Pencarian ringkas */}
       <Card>
-        <CardContent className="p-4 sm:p-5">
-          <div className="space-y-4">
-            <FilterHeader activeCount={activeFilterCount} onReset={handleResetFilters} />
-
-            <div
-              className={cn(
-                'grid grid-cols-1 gap-4 sm:grid-cols-2',
-                showBupCakupan && 'lg:grid-cols-3',
-              )}
-            >
-              <div>
-                <label htmlFor="proyeksi-cari" className={labelCls}>
-                  Cari Jabatan atau Pendidikan
-                </label>
+        <CardContent className="p-3 sm:p-4">
+          <CompactFilterBar
+            totalActiveCount={activeFilterCount}
+            onReset={handleResetFilters}
+            primary={
+              <div
+                className={cn(
+                  'grid grid-cols-1 gap-2.5',
+                  showBupCakupan ? 'sm:grid-cols-2 lg:grid-cols-[1fr_200px_250px]' : 'sm:grid-cols-[1fr_220px]',
+                )}
+              >
                 <div className="relative">
                   <Search
                     className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -326,6 +320,7 @@ export default function PetaJabatanProyeksiTab({
                   />
                   <input
                     id="proyeksi-cari"
+                    aria-label="Cari jabatan atau kualifikasi"
                     type="search"
                     value={searchQuery}
                     onChange={(e) => {
@@ -336,14 +331,10 @@ export default function PetaJabatanProyeksiTab({
                     className={`${inputCls} pl-8`}
                   />
                 </div>
-              </div>
 
-              <div>
-                <label htmlFor="proyeksi-bidang" className={labelCls}>
-                  Unit Kerja / Bidang
-                </label>
                 <select
                   id="proyeksi-bidang"
+                  aria-label="Unit Kerja atau Bidang"
                   value={bidangFilter}
                   onChange={(e) => {
                     setBidangFilter(e.target.value)
@@ -358,15 +349,11 @@ export default function PetaJabatanProyeksiTab({
                     </option>
                   ))}
                 </select>
-              </div>
 
-              {showBupCakupan && (
-                <div>
-                  <label htmlFor="proyeksi-cakupan" className={labelCls}>
-                    Cakupan Proyeksi BUP
-                  </label>
+                {showBupCakupan && (
                   <select
                     id="proyeksi-cakupan"
+                    aria-label="Cakupan Proyeksi BUP"
                     value={onlyImpact ? 'impact' : 'all'}
                     onChange={(e) => {
                       setOnlyImpact(e.target.value === 'impact')
@@ -374,13 +361,13 @@ export default function PetaJabatanProyeksiTab({
                     }}
                     className={selectCls}
                   >
-                    <option value="impact">Hanya formasi kurang / ada BUP / usulan</option>
+                    <option value="impact">Hanya formasi kurang / BUP / usulan</option>
                     <option value="all">Tampilkan semua formasi</option>
                   </select>
-                </div>
-              )}
-            </div>
-          </div>
+                )}
+              </div>
+            }
+          />
         </CardContent>
       </Card>
 

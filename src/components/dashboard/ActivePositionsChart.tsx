@@ -247,7 +247,7 @@ export default function ActivePositionsChart() {
       </CardContent>
 
       {tooltip && (
-        <div style={{ ...TOOLTIP_STYLE, left: tooltip.x, top: tooltip.y }}>
+        <div className="hidden md:block" style={{ ...TOOLTIP_STYLE, left: tooltip.x, top: tooltip.y }}>
           <p className="font-semibold text-foreground">{tooltip.row.jabatan}</p>
           <p className="mt-0.5 text-muted-foreground">
             {tooltip.row.unitKerja}

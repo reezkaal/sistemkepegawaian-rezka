@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar, type FilterChipItem } from '@/components/ui/compact-filter-bar'
 
 interface EmployeeFiltersProps {
   namaQuery: string
@@ -50,8 +51,26 @@ export default function EmployeeFilters({
   aktifFilter,
   onAktifFilterChange,
 }: EmployeeFiltersProps) {
+  const [isExpanded, setIsExpanded] = useState(false)
+
   const activeFilters = [namaQuery, nipQuery, statusFilter, satkerFilter, bidangFilter, aktifFilter].filter(Boolean)
   const activeCount = activeFilters.length
+  const advancedCount = [statusFilter, aktifFilter, satkerFilter, bidangFilter].filter(Boolean).length
+
+  const activeChips: FilterChipItem[] = [
+    ...(statusFilter
+      ? [{ key: 'status', label: `Status: ${statusFilter === 'LAINNYA' ? 'CPNS / Lainnya' : statusFilter}`, onClear: () => onStatusFilterChange('') }]
+      : []),
+    ...(aktifFilter
+      ? [{ key: 'aktif', label: `Keaktifan: ${aktifFilter === 'aktif' ? 'Aktif' : 'Tidak Aktif'}`, onClear: () => onAktifFilterChange('') }]
+      : []),
+    ...(satkerFilter
+      ? [{ key: 'satker', label: `Satker: ${satkerFilter}`, onClear: () => onSatkerFilterChange('') }]
+      : []),
+    ...(bidangFilter
+      ? [{ key: 'bidang', label: `Bidang: ${bidangFilter}`, onClear: () => onBidangFilterChange('') }]
+      : []),
+  ]
 
   function handleReset() {
     onNamaQueryChange('')
@@ -63,16 +82,15 @@ export default function EmployeeFilters({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header bar compact persis Persuratan */}
-      <FilterHeader activeCount={activeCount} onReset={handleReset} />
-
-      {/* Baris 1: 2 Kolom Pencarian (Cari Nama & Cari NIP) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="filter-nama" className={labelCls}>
-            Cari Nama
-          </label>
+    <CompactFilterBar
+      totalActiveCount={activeCount}
+      advancedCount={advancedCount}
+      isExpanded={isExpanded}
+      onToggleExpand={() => setIsExpanded((prev) => !prev)}
+      onReset={handleReset}
+      activeChips={activeChips}
+      primary={
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -80,19 +98,15 @@ export default function EmployeeFilters({
             />
             <input
               id="filter-nama"
+              aria-label="Cari berdasarkan nama"
               type="search"
               value={namaQuery}
               onChange={(e) => onNamaQueryChange(e.target.value)}
-              placeholder="Cari berdasarkan nama..."
+              placeholder="Cari nama pegawai..."
               className={`${inputCls} pl-8`}
             />
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="filter-nip" className={labelCls}>
-            Cari NIP
-          </label>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -100,18 +114,18 @@ export default function EmployeeFilters({
             />
             <input
               id="filter-nip"
+              aria-label="Cari berdasarkan NIP"
               type="search"
               value={nipQuery}
               onChange={(e) => onNipQueryChange(e.target.value)}
-              placeholder="Cari berdasarkan NIP..."
+              placeholder="Cari NIP..."
               className={`${inputCls} pl-8`}
             />
           </div>
         </div>
-      </div>
-
-      {/* Baris 2: 4 Kolom Dropdown Filter (Status Kepegawaian, Status Aktif, Satker, Bidang/Bagian) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="filter-status" className={labelCls}>
             Status Kepegawaian
@@ -185,6 +199,6 @@ export default function EmployeeFilters({
           </select>
         </div>
       </div>
-    </div>
+    </CompactFilterBar>
   )
 }

@@ -3,7 +3,7 @@ import { ClipboardList, Info, Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FilterHeader } from '@/components/ui/filter-header'
+import { CompactFilterBar } from '@/components/ui/compact-filter-bar'
 import Pagination from '@/components/ui/pagination'
 import { formatAnjabDiff, usePagedRows } from '@/components/peta-jabatan/petaJabatanUtils'
 import { formatUnitLabel, normalizeBidangKey } from '@/services/petaJabatan'
@@ -24,9 +24,6 @@ const selectCls =
   'hover:border-border hover:bg-background focus:border-primary/50 focus:bg-background ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'transition-colors duration-200 cursor-pointer'
-
-const labelCls =
-  'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
 
 export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps) {
   const [search, setSearch] = useState('')
@@ -78,17 +75,14 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
         </p>
       </div>
 
-      {/* Kartu Filter & Pencarian */}
+      {/* Kartu Filter & Pencarian ringkas */}
       <Card>
-        <CardContent className="p-4 sm:p-5">
-          <div className="space-y-4">
-            <FilterHeader activeCount={activeCount} onReset={handleReset} />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="anjab-filter-cari" className={labelCls}>
-                  Cari Jabatan
-                </label>
+        <CardContent className="p-3 sm:p-4">
+          <CompactFilterBar
+            totalActiveCount={activeCount}
+            onReset={handleReset}
+            primary={
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_220px]">
                 <div className="relative">
                   <Search
                     className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50"
@@ -96,6 +90,7 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
                   />
                   <input
                     id="anjab-filter-cari"
+                    aria-label="Cari nama jabatan"
                     type="search"
                     value={search}
                     onChange={(e) => {
@@ -106,14 +101,10 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
                     className={`${inputCls} pl-8`}
                   />
                 </div>
-              </div>
 
-              <div>
-                <label htmlFor="anjab-filter-bidang" className={labelCls}>
-                  Unit Kerja / Bidang
-                </label>
                 <select
                   id="anjab-filter-bidang"
+                  aria-label="Unit Kerja atau Bidang"
                   value={bidangFilter}
                   onChange={(e) => {
                     setBidangFilter(e.target.value)
@@ -129,8 +120,8 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
                   ))}
                 </select>
               </div>
-            </div>
-          </div>
+            }
+          />
         </CardContent>
       </Card>
 

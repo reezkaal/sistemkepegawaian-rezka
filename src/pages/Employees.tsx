@@ -167,7 +167,7 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
       )}
 
       <Card>
-        <CardContent className="p-4 sm:p-5">
+        <CardContent className="p-3 sm:p-4">
           <EmployeeFilters
             namaQuery={namaQuery}
             onNamaQueryChange={setNamaQuery}
