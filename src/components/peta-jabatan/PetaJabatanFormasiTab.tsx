@@ -51,6 +51,7 @@ interface PetaJabatanFormasiTabProps {
   onResetFilters: () => void
   onSelectJabatan: (row: ResolvedJabatanRow) => void
   periodeLabel: string
+  isLoading?: boolean
 }
 
 const STATUS_OPTIONS: Array<{ value: FormasiStatus; label: string }> = [
@@ -96,6 +97,7 @@ export default function PetaJabatanFormasiTab({
   onResetFilters,
   onSelectJabatan,
   periodeLabel,
+  isLoading = false,
 }: PetaJabatanFormasiTabProps) {
   const [showZeroAbk, setShowZeroAbk] = useState(false)
   const [showUnmatched, setShowUnmatched] = useState(false)
@@ -254,7 +256,26 @@ export default function PetaJabatanFormasiTab({
     )
   }
 
-  function renderDesktopTable(items: ResolvedJabatanRow[]) {
+  function renderMobileSkeletonCards() {
+    return (
+      <div className="divide-y divide-border md:hidden" aria-busy="true" aria-label="Memuat daftar jabatan">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="space-y-2.5 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 space-y-1.5">
+                <div className="h-4 w-3/4 animate-pulse rounded bg-accent" />
+                <div className="h-3 w-1/2 animate-pulse rounded bg-accent" />
+              </div>
+              <div className="h-5 w-20 shrink-0 animate-pulse rounded-full bg-accent" />
+            </div>
+            <div className="h-3 w-2/3 animate-pulse rounded bg-accent" />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  function renderDesktopTable(items: ResolvedJabatanRow[], loading = false) {
     return (
       <div className="hidden w-full overflow-x-auto md:block">
         <table className="w-full min-w-[720px] border-collapse text-left text-sm lg:min-w-full">
@@ -270,63 +291,82 @@ export default function PetaJabatanFormasiTab({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {items.map((row) => {
-              const st = statusBadge(row.statusFormasi)
-              return (
-                <tr
-                  key={row.id}
-                  className="align-top transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
-                >
-                  <td className="max-w-[260px] py-3 pl-4 pr-2.5">
-                    <p className="font-medium text-foreground">{row.jabatan}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {row.unitKerja} · {formatShortJenisJabatan(row.jenisJabatan)}
-                    </p>
+            {loading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={i}>
+                  <td className="py-3 pl-4 pr-2.5">
+                    <div className="space-y-1.5">
+                      <div className="h-4 w-48 animate-pulse rounded bg-accent" />
+                      <div className="h-3 w-32 animate-pulse rounded bg-accent" />
+                    </div>
                   </td>
-                  <td className="whitespace-nowrap px-2 py-3 text-center tabular-nums text-muted-foreground">
-                    {row.kelasJabatan ?? '-'}
-                  </td>
-                  <td className="max-w-[230px] px-2.5 py-3">
-                    <InlinePemangkuList
-                      row={row}
-                      employeeTusiMap={employeeTusiMap}
-                      onSelectJabatan={onSelectJabatan}
-                    />
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">
-                    <span className="font-medium text-foreground">{row.bezettingTotal}</span>
-                    <span className="text-muted-foreground"> / {row.kebutuhanTotal}</span>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      PNS {row.bezettingPns}, PPPK {row.bezettingPppk}
-                    </p>
-                  </td>
-                  <td
-                    className={cn(
-                      'whitespace-nowrap px-2 py-3 tabular-nums',
-                      selisihTextClass(row.selisihTotal),
-                    )}
-                  >
-                    {formatSelisih(row.selisihTotal)}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3">
-                    <Badge tone={st.tone} className="whitespace-nowrap">
-                      {st.label}
-                    </Badge>
-                  </td>
-                  <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onSelectJabatan(row)}
-                    >
-                      Detail
-                      <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  </td>
+                  <td className="px-2 py-3"><div className="mx-auto h-4 w-6 animate-pulse rounded bg-accent" /></td>
+                  <td className="px-2.5 py-3"><div className="h-4 w-36 animate-pulse rounded bg-accent" /></td>
+                  <td className="px-2.5 py-3"><div className="h-4 w-14 animate-pulse rounded bg-accent" /></td>
+                  <td className="px-2 py-3"><div className="h-4 w-8 animate-pulse rounded bg-accent" /></td>
+                  <td className="px-2.5 py-3"><div className="h-5 w-20 animate-pulse rounded-full bg-accent" /></td>
+                  <td className="py-3 pl-2.5 pr-4"><div className="ml-auto h-7 w-16 animate-pulse rounded-md bg-accent" /></td>
                 </tr>
-              )
-            })}
+              ))
+            ) : (
+              items.map((row) => {
+                const st = statusBadge(row.statusFormasi)
+                return (
+                  <tr
+                    key={row.id}
+                    className="align-top transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
+                  >
+                    <td className="max-w-[260px] py-3 pl-4 pr-2.5">
+                      <p className="font-medium text-foreground">{row.jabatan}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {row.unitKerja} · {formatShortJenisJabatan(row.jenisJabatan)}
+                      </p>
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-3 text-center tabular-nums text-muted-foreground">
+                      {row.kelasJabatan ?? '-'}
+                    </td>
+                    <td className="max-w-[230px] px-2.5 py-3">
+                      <InlinePemangkuList
+                        row={row}
+                        employeeTusiMap={employeeTusiMap}
+                        onSelectJabatan={onSelectJabatan}
+                      />
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3 tabular-nums">
+                      <span className="font-medium text-foreground">{row.bezettingTotal}</span>
+                      <span className="text-muted-foreground"> / {row.kebutuhanTotal}</span>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        PNS {row.bezettingPns}, PPPK {row.bezettingPppk}
+                      </p>
+                    </td>
+                    <td
+                      className={cn(
+                        'whitespace-nowrap px-2 py-3 tabular-nums',
+                        selisihTextClass(row.selisihTotal),
+                      )}
+                    >
+                      {formatSelisih(row.selisihTotal)}
+                    </td>
+                    <td className="whitespace-nowrap px-2.5 py-3">
+                      <Badge tone={st.tone} className="whitespace-nowrap">
+                        {st.label}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-right">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onSelectJabatan(row)}
+                      >
+                        Detail
+                        <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
           </tbody>
         </table>
       </div>
@@ -430,7 +470,12 @@ export default function PetaJabatanFormasiTab({
         )}
       </div>
 
-      {activeRows.length === 0 ? (
+      {isLoading ? (
+        <Card className="overflow-hidden p-0">
+          {renderMobileSkeletonCards()}
+          {renderDesktopTable([], true)}
+        </Card>
+      ) : activeRows.length === 0 ? (
         <Card className="overflow-hidden p-0">{renderEmptyState()}</Card>
       ) : groupMode === 'unit' ? (
         <div className="space-y-3">

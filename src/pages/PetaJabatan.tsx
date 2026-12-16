@@ -26,54 +26,6 @@ const TAB_ITEMS: Array<{ id: PetaJabatanTab; label: string }> = [
   { id: 'anjab', label: 'Beban Kerja' },
 ]
 
-function PetaJabatanSkeleton() {
-  return (
-    <div className="space-y-4" aria-label="Memuat data Peta Jabatan" aria-busy="true">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div
-            key={i}
-            className={cn(
-              'flex items-center gap-2.5 rounded-xl border border-border/90 bg-card px-3 py-2.5 shadow-card sm:gap-3 sm:px-4 sm:py-3',
-              i === 4 && 'col-span-2 sm:col-span-1',
-            )}
-          >
-            <div className="h-8 w-8 shrink-0 rounded-xl bg-accent motion-safe:animate-pulse sm:h-9 sm:w-9" />
-            <div className="flex-1 space-y-1.5">
-              <div className="h-4 w-10 rounded bg-accent motion-safe:animate-pulse" />
-              <div className="h-3 w-20 rounded bg-accent motion-safe:animate-pulse sm:w-24" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="h-10 w-full max-w-xl rounded-lg bg-accent motion-safe:animate-pulse" />
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-        <div className="space-y-3 p-4 sm:p-5">
-          <div className="h-4 w-40 rounded bg-accent motion-safe:animate-pulse" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="h-9 rounded-lg bg-accent motion-safe:animate-pulse" />
-            <div className="h-9 rounded-lg bg-accent motion-safe:animate-pulse" />
-          </div>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-        <div className="divide-y divide-border">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3">
-              <div className="h-4 w-full max-w-[10rem] rounded bg-accent motion-safe:animate-pulse" />
-              <div className="hidden h-4 w-full max-w-[14rem] rounded bg-accent motion-safe:animate-pulse sm:block" />
-              <div className="ml-auto h-7 w-16 shrink-0 rounded-lg bg-accent motion-safe:animate-pulse" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function PetaJabatan() {
   const {
     dataset,
@@ -284,65 +236,88 @@ export default function PetaJabatan() {
         </div>
       )}
 
-      {/* Main Content */}
-      {isLoading && !resolved ? (
-        <PetaJabatanSkeleton />
-      ) : resolved && dataset ? (
-        <>
-          <PetaJabatanSummaryCards
-            summary={resolved.summary}
-            filledCount={totalFilledCount}
-            unfulfilledCount={totalUnfulfilledCount}
-            activeTab={activeTab}
-            onSelectTab={handleTabChange}
-          />
+      {/* Main Content — struktur halaman tampil langsung; hanya isi tabel yang menampilkan skeleton saat memuat */}
+      <PetaJabatanSummaryCards
+        summary={resolved?.summary ?? null}
+        filledCount={resolved ? totalFilledCount : null}
+        unfulfilledCount={resolved ? totalUnfulfilledCount : null}
+        activeTab={activeTab}
+        onSelectTab={handleTabChange}
+        isLoading={isLoading && !resolved}
+      />
 
-          {/* Navigasi Tab — dukungan ArrowLeft/ArrowRight/Home/End + membungkus rapi di layar sempit */}
-          <div
-            role="tablist"
-            aria-label="Bagian informasi Peta Jabatan"
-            onKeyDown={handleTabKeyDown}
-            className="flex w-full flex-wrap gap-1 rounded-xl border border-border bg-background/70 p-1 md:inline-flex md:w-auto md:max-w-full md:rounded-lg md:p-0.5"
-          >
-            {TAB_ITEMS.map(({ id, label }) => {
-              const isSelected = activeTab === id
-              const count = tabCount(id)
-              return (
-                <button
-                  key={id}
-                  id={`pj-tab-${id}`}
-                  ref={(el) => {
-                    tabRefs.current[id] = el
-                  }}
-                  role="tab"
-                  type="button"
-                  aria-selected={isSelected}
-                  aria-controls={`pj-panel-${id}`}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => handleTabChange(id)}
+      {/* Navigasi Tab — dukungan ArrowLeft/ArrowRight/Home/End + membungkus rapi di layar sempit */}
+      <div
+        role="tablist"
+        aria-label="Bagian informasi Peta Jabatan"
+        onKeyDown={handleTabKeyDown}
+        className="flex w-full flex-wrap gap-1 rounded-xl border border-border bg-background/70 p-1 md:inline-flex md:w-auto md:max-w-full md:rounded-lg md:p-0.5"
+      >
+        {TAB_ITEMS.map(({ id, label }) => {
+          const isSelected = activeTab === id
+          const count = tabCount(id)
+          return (
+            <button
+              key={id}
+              id={`pj-tab-${id}`}
+              ref={(el) => {
+                tabRefs.current[id] = el
+              }}
+              role="tab"
+              type="button"
+              aria-selected={isSelected}
+              aria-controls={`pj-panel-${id}`}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => handleTabChange(id)}
+              className={cn(
+                'inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:flex-initial md:rounded-md',
+                isSelected
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <span>{label}</span>
+              {count !== null && (
+                <span
                   className={cn(
-                    'inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:flex-initial md:rounded-md',
-                    isSelected
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground',
+                    'tabular-nums text-[11px]',
+                    isSelected ? 'text-primary-foreground/85' : 'text-muted-foreground',
                   )}
                 >
-                  <span>{label}</span>
-                  {count !== null && (
-                    <span
-                      className={cn(
-                        'tabular-nums text-[11px]',
-                        isSelected ? 'text-primary-foreground/85' : 'text-muted-foreground',
-                      )}
-                    >
-                      ({count})
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
+                  ({count})
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
 
+      {isLoading && !resolved ? (
+        <PetaJabatanFormasiTab
+          rows={[]}
+          zeroAbkEmptyRows={[]}
+          unmatchedDukEmployees={[]}
+          employeeTusiMap={{}}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          unitFilter={unitFilter}
+          onUnitFilterChange={setUnitFilter}
+          jenisFilter={jenisFilter}
+          onJenisFilterChange={setJenisFilter}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          unitOptions={unitOptions}
+          jenisOptions={jenisOptions}
+          tahun={tahun}
+          onTahunChange={setTahun}
+          availableYears={availableYears}
+          onResetFilters={resetFilters}
+          onSelectJabatan={setSelectedJabatan}
+          periodeLabel={periodeLabel}
+          isLoading
+        />
+      ) : resolved && dataset ? (
+        <>
           <div
             role="tabpanel"
             id={`pj-panel-${activeTab}`}

@@ -3,11 +3,12 @@ import { SummaryChip } from '@/components/ui/summary-chip'
 import type { FormasiStatus, PetaJabatanSummary, PetaJabatanTab } from '@/types/petaJabatan'
 
 interface PetaJabatanSummaryCardsProps {
-  summary: PetaJabatanSummary
-  filledCount: number
-  unfulfilledCount: number
+  summary: PetaJabatanSummary | null
+  filledCount: number | null
+  unfulfilledCount: number | null
   activeTab: PetaJabatanTab
   onSelectTab: (tab: PetaJabatanTab, nextStatus?: FormasiStatus | '') => void
+  isLoading?: boolean
 }
 
 export default function PetaJabatanSummaryCards({
@@ -16,7 +17,10 @@ export default function PetaJabatanSummaryCards({
   unfulfilledCount,
   activeTab,
   onSelectTab,
+  isLoading = false,
 }: PetaJabatanSummaryCardsProps) {
+  const ready = Boolean(summary) && !isLoading
+
   return (
     <section
       aria-label="Ringkasan peta jabatan"
@@ -25,36 +29,36 @@ export default function PetaJabatanSummaryCards({
       <SummaryChip
         icon={Network}
         label="Jabatan Aktif"
-        value={summary.totalJabatanAktif}
+        value={ready && summary ? summary.totalJabatanAktif : '-'}
         tone="violet"
       />
       <SummaryChip
         icon={Briefcase}
         label="Kebutuhan Ideal (ABK)"
-        value={summary.totalKebutuhanAbk}
+        value={ready && summary ? summary.totalKebutuhanAbk : '-'}
         tone="primary"
       />
       <SummaryChip
         icon={Users}
         label="Pegawai Saat Ini"
-        value={summary.totalBezetting}
+        value={ready && summary ? summary.totalBezetting : '-'}
         tone="cyan"
       />
       <SummaryChip
         icon={UserCheck}
         label="Jabatan Terisi"
-        value={filledCount}
+        value={ready && filledCount !== null ? filledCount : '-'}
         tone="success"
-        active={activeTab === 'aktif'}
-        onClick={() => onSelectTab('aktif', '')}
+        active={ready && activeTab === 'aktif'}
+        onClick={ready ? () => onSelectTab('aktif', '') : undefined}
       />
       <SummaryChip
         icon={AlertTriangle}
         label="Butuh Pegawai"
-        value={unfulfilledCount}
+        value={ready && unfulfilledCount !== null ? unfulfilledCount : '-'}
         tone="amber"
-        active={activeTab === 'belum_terpenuhi'}
-        onClick={() => onSelectTab('belum_terpenuhi', '')}
+        active={ready && activeTab === 'belum_terpenuhi'}
+        onClick={ready ? () => onSelectTab('belum_terpenuhi', '') : undefined}
         className="col-span-2 sm:col-span-1"
       />
     </section>
