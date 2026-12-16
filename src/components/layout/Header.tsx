@@ -6,12 +6,21 @@ import ProfileDialog from '@/components/profile/ProfileDialog'
 
 interface HeaderProps {
   onToggleMobileNav: () => void
+  sidebarCollapsed?: boolean
+  onToggleDesktopSidebar?: () => void
 }
+
+const SIDEBAR_TOGGLE_BTN_CLASS =
+  'h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 // Header light/white surface, sticky dengan aksen glass tipis (blur +
 // transparansi) — bukan gradient, hanya kedalaman lapisan tipis di atas
 // konten yang scroll di baliknya.
-export default function Header({ onToggleMobileNav }: HeaderProps) {
+export default function Header({
+  onToggleMobileNav,
+  sidebarCollapsed = false,
+  onToggleDesktopSidebar,
+}: HeaderProps) {
   const { user } = useAuth()
   const [profileOpen, setProfileOpen] = useState(false)
 
@@ -29,11 +38,25 @@ export default function Header({ onToggleMobileNav }: HeaderProps) {
         <button
           type="button"
           onClick={onToggleMobileNav}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-background/60 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+          className={`flex ${SIDEBAR_TOGGLE_BTN_CLASS} lg:hidden`}
           aria-label="Buka menu navigasi"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
+
+        {/* Tombol toggle perkecil/lebarkan sidebar desktop */}
+        {onToggleDesktopSidebar && (
+          <button
+            type="button"
+            onClick={onToggleDesktopSidebar}
+            title={sidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
+            aria-label={sidebarCollapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
+            aria-expanded={!sidebarCollapsed}
+            className={`hidden ${SIDEBAR_TOGGLE_BTN_CLASS} lg:flex`}
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
 
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 p-1.5 shadow-sm dark:bg-background/50">

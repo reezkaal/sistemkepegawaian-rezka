@@ -49,7 +49,11 @@ export default function AppShell() {
   return (
     <div className="app-canvas flex h-dvh flex-col overflow-hidden">
       {/* Header — tidak scroll, selalu di atas */}
-      <Header onToggleMobileNav={() => setMobileNavOpen((v) => !v)} />
+      <Header
+        onToggleMobileNav={() => setMobileNavOpen((v) => !v)}
+        sidebarCollapsed={isCollapsed}
+        onToggleDesktopSidebar={toggleDesktopSidebar}
+      />
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar desktop — sticky, hanya scroll sendiri jika kontennya panjang */}
@@ -59,7 +63,7 @@ export default function AppShell() {
             isCollapsed ? 'w-16' : 'w-64',
           )}
         >
-          <Sidebar collapsed={isCollapsed} onToggleCollapse={toggleDesktopSidebar} />
+          <Sidebar collapsed={isCollapsed} />
         </aside>
 
         {/* Sidebar mobile (overlay) */}

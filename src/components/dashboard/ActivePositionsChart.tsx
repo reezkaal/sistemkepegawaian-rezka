@@ -96,13 +96,16 @@ export default function ActivePositionsChart() {
     [rows],
   )
 
-  const unitOptions = useMemo(() => {
-    const present = new Set(filledRows.map((r) => r.unitKerja))
-    const ordered = UNIT_ORDER.filter((u) => present.has(u))
-    for (const u of present) {
+  const { unitOptions, unitCounts } = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const r of filledRows) {
+      counts[r.unitKerja] = (counts[r.unitKerja] ?? 0) + 1
+    }
+    const ordered = UNIT_ORDER.filter((u) => (counts[u] ?? 0) > 0)
+    for (const u of Object.keys(counts)) {
       if (!ordered.includes(u)) ordered.push(u)
     }
-    return ordered
+    return { unitOptions: ordered, unitCounts: counts }
   }, [filledRows])
 
   const displayedRows = useMemo(() => {
@@ -131,7 +134,13 @@ export default function ActivePositionsChart() {
             ? `Jabatan aktif PPSDMPU yang sedang terisi periode ${periodeLabel} (non-UPT)`
             : 'Jabatan aktif yang sedang terisi di lingkungan PPSDMPU'
         }
-        badge={!isLoading && filledRows.length > 0 ? `${filledRows.length} jabatan` : undefined}
+        badge={
+          !isLoading && filledRows.length > 0
+            ? selectedUnit === 'ALL'
+              ? `${filledRows.length} jabatan`
+              : `${displayedRows.length} / ${filledRows.length} jabatan`
+            : undefined
+        }
       />
 
       <CardContent className="space-y-4 pt-2">
@@ -165,7 +174,7 @@ export default function ActivePositionsChart() {
                       : 'bg-muted/65 text-muted-foreground hover:bg-secondary hover:text-foreground',
                   )}
                 >
-                  {unit}
+                  {unit} ({unitCounts[unit] ?? 0})
                 </button>
               ))}
             </div>

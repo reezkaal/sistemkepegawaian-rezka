@@ -10,8 +10,6 @@ import {
   UserCog,
   Settings2,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -40,14 +38,12 @@ interface SidebarProps {
   onNavigate?: () => void
   onCloseMobile?: () => void
   collapsed?: boolean
-  onToggleCollapse?: () => void
 }
 
 export default function Sidebar({
   onNavigate,
   onCloseMobile,
   collapsed = false,
-  onToggleCollapse,
 }: SidebarProps) {
   const { role, logout } = useAuth()
   const navigate = useNavigate()
@@ -142,25 +138,7 @@ export default function Sidebar({
         </ul>
       </div>
 
-      <div className="relative z-10 space-y-3">
-        {onToggleCollapse && (
-          <div className="hidden lg:flex lg:justify-center">
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={collapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
-              aria-label={collapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="h-5 w-5 shrink-0" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        )}
-
+      <div className="relative z-10">
         <div className={cn('border-t border-border/80 pt-3', collapsed ? 'space-y-2' : 'space-y-1.5')}>
           {!collapsed && (
             <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/75">
