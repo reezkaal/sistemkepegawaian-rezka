@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, Search, User } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -20,31 +21,32 @@ export default function EmployeeQuickSearch() {
   const currentYear = new Date().getFullYear()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Cari Pegawai</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Card className="overflow-hidden border-t-2 border-t-primary/60">
+      <ChartCardHeader
+        icon={Search}
+        tone="primary"
+        title="Pencarian Cepat Pegawai & Sisa Cuti"
+        description={`Ketik nama atau NIP pegawai aktif PPSDMPU untuk melihat sisa cuti tahun ${currentYear}.`}
+      />
+      <CardContent className="space-y-3">
         <div className="relative">
+          <label htmlFor="dashboard-employee-search" className="sr-only">
+            Cari nama atau NIP pegawai PPSDMPU aktif
+          </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
-            type="text"
+            id="dashboard-employee-search"
+            name="employeeSearch"
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama atau NIP pegawai PPSDMPU aktif..."
-            aria-label="Cari nama atau NIP pegawai PPSDMPU aktif"
+            placeholder="Cari nama atau NIP pegawai aktif..."
             className="pl-9"
           />
         </div>
-
-        {!keyword && (
-          <p className="text-sm text-muted-foreground">
-            Ketik nama atau NIP pegawai aktif PPSDMPU untuk melihat sisa cuti tahun berjalan ({currentYear}).
-          </p>
-        )}
 
         {keyword && isLoading && (
           <ul aria-label="Memuat hasil pencarian" className="space-y-2">

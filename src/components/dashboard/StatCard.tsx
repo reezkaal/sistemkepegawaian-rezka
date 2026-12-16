@@ -2,70 +2,146 @@ import type { LucideIcon } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
+type StatTone = 'primary' | 'success' | 'warning' | 'cyan' | 'violet' | 'orange' | 'amber'
+
 interface StatCardProps {
   label: string
   value: number
   icon: LucideIcon
-  tone?: 'primary' | 'success' | 'warning' | 'cyan' | 'violet' | 'orange' | 'amber'
+  tone?: StatTone
+  /** `bold` = gradasi solid pekat + teks putih (dipakai KPI utama Dashboard). */
+  variant?: 'tonal' | 'bold'
   /** Teks kecil opsional di bawah angka, mis. "dari 9 pegawai". */
   hint?: string
 }
 
-// Warna SOLID saja - tidak ada gradient (lihat CLAUDE.md § 4). Chip ikon
-// pakai warna soft (10% opacity) + ikon warna solid, bukan block warna
-// penuh — kesan lebih "premium enterprise" & tidak berat secara visual.
-// Beberapa tone dipakai supaya dashboard tidak didominasi biru tunggal
-// (lihat brief redesign § 2).
-const TONE_STYLES: Record<
-  NonNullable<StatCardProps['tone']>,
-  { icon: string; card: string }
-> = {
+// Varian tonal: kartu pastel cerah + ikon solid + watermark.
+const TONE_STYLES: Record<StatTone, { icon: string; card: string; watermark: string; orb: string }> = {
   primary: {
-    icon: 'bg-primary/15 text-primary ring-1 ring-primary/20',
-    card: 'border-t-[3px] border-t-primary bg-gradient-to-br from-primary/[0.06] via-card to-card',
+    icon: 'bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25',
+    card: 'border-primary/25 bg-gradient-to-br from-primary/[0.17] via-primary/[0.09] to-cyan/[0.06] dark:border-primary/35 dark:from-primary/[0.26] dark:via-primary/[0.14] dark:to-card',
+    watermark: 'text-primary/[0.11] dark:text-primary/[0.16]',
+    orb: 'bg-primary/25',
   },
   success: {
-    icon: 'bg-success/15 text-success ring-1 ring-success/20',
-    card: 'border-t-[3px] border-t-success bg-gradient-to-br from-success/[0.06] via-card to-card',
+    icon: 'bg-success text-success-foreground shadow-sm ring-2 ring-success/25',
+    card: 'border-success/25 bg-gradient-to-br from-success/[0.17] via-success/[0.09] to-teal/[0.06] dark:border-success/35 dark:from-success/[0.26] dark:via-success/[0.14] dark:to-card',
+    watermark: 'text-success/[0.11] dark:text-success/[0.16]',
+    orb: 'bg-success/25',
   },
   warning: {
-    icon: 'bg-warning/15 text-warning ring-1 ring-warning/25',
-    card: 'border-t-[3px] border-t-warning bg-gradient-to-br from-warning/[0.07] via-card to-card',
+    icon: 'bg-warning text-warning-foreground shadow-sm ring-2 ring-warning/25',
+    card: 'border-warning/25 bg-gradient-to-br from-warning/[0.15] via-warning/[0.08] to-amber/[0.05] dark:border-warning/35 dark:from-warning/[0.26] dark:via-warning/[0.14] dark:to-card',
+    watermark: 'text-warning/[0.11] dark:text-warning/[0.16]',
+    orb: 'bg-warning/25',
   },
   cyan: {
-    icon: 'bg-cyan/15 text-cyan ring-1 ring-cyan/20',
-    card: 'border-t-[3px] border-t-cyan bg-gradient-to-br from-cyan/[0.06] via-card to-card',
+    icon: 'bg-cyan text-cyan-foreground shadow-sm ring-2 ring-cyan/25',
+    card: 'border-cyan/25 bg-gradient-to-br from-cyan/[0.17] via-cyan/[0.09] to-primary/[0.06] dark:border-cyan/35 dark:from-cyan/[0.26] dark:via-cyan/[0.14] dark:to-card',
+    watermark: 'text-cyan/[0.11] dark:text-cyan/[0.16]',
+    orb: 'bg-cyan/25',
   },
   violet: {
-    icon: 'bg-violet/15 text-violet ring-1 ring-violet/20',
-    card: 'border-t-[3px] border-t-violet bg-gradient-to-br from-violet/[0.06] via-card to-card',
+    icon: 'bg-violet text-violet-foreground shadow-sm ring-2 ring-violet/25',
+    card: 'border-violet/25 bg-gradient-to-br from-violet/[0.17] via-violet/[0.09] to-indigo/[0.06] dark:border-violet/35 dark:from-violet/[0.26] dark:via-violet/[0.14] dark:to-card',
+    watermark: 'text-violet/[0.11] dark:text-violet/[0.16]',
+    orb: 'bg-violet/25',
   },
   orange: {
-    icon: 'bg-orange/15 text-orange ring-1 ring-orange/20',
-    card: 'border-t-[3px] border-t-orange bg-gradient-to-br from-orange/[0.06] via-card to-card',
+    icon: 'bg-orange text-orange-foreground shadow-sm ring-2 ring-orange/25',
+    card: 'border-orange/25 bg-gradient-to-br from-orange/[0.16] via-orange/[0.08] to-amber/[0.05] dark:border-orange/35 dark:from-orange/[0.26] dark:via-orange/[0.14] dark:to-card',
+    watermark: 'text-orange/[0.11] dark:text-orange/[0.16]',
+    orb: 'bg-orange/25',
   },
   amber: {
-    icon: 'bg-amber/15 text-amber ring-1 ring-amber/25',
-    card: 'border-t-[3px] border-t-amber bg-gradient-to-br from-amber/[0.07] via-card to-card',
+    icon: 'bg-amber text-amber-foreground shadow-sm ring-2 ring-amber/25',
+    card: 'border-amber/25 bg-gradient-to-br from-amber/[0.15] via-amber/[0.08] to-orange/[0.05] dark:border-amber/35 dark:from-amber/[0.26] dark:via-amber/[0.14] dark:to-card',
+    watermark: 'text-amber/[0.11] dark:text-amber/[0.16]',
+    orb: 'bg-amber/25',
   },
 }
 
-export default function StatCard({ label, value, icon: Icon, tone = 'primary', hint }: StatCardProps) {
+// Varian bold: gradasi solid pekat (kontras teks putih >= 4.5:1) untuk KPI utama.
+const BOLD_GRADIENTS: Record<StatTone, string> = {
+  primary: 'from-[#1D42B3] via-[#2A4EC1] to-[#3F6AE8]',
+  success: 'from-[#047857] via-[#0A8466] to-[#0F766E]',
+  warning: 'from-[#A14A06] via-[#B45309] to-[#C2410C]',
+  cyan: 'from-[#0E7490] via-[#0F7FA0] to-[#0369A1]',
+  violet: 'from-[#6D28D9] via-[#5B3FD9] to-[#4F46E5]',
+  orange: 'from-[#C2410C] via-[#C2410C] to-[#B91C1C]',
+  amber: 'from-[#A14A06] via-[#B45309] to-[#C2410C]',
+}
+
+export default function StatCard({
+  label,
+  value,
+  icon: Icon,
+  tone = 'primary',
+  variant = 'tonal',
+  hint,
+}: StatCardProps) {
+  const isBold = variant === 'bold'
   const styles = TONE_STYLES[tone]
+
   return (
-    <Card interactive className={cn('group overflow-hidden', styles.card)}>
-      <CardContent className="flex items-start justify-between gap-4 p-5 sm:p-5">
+    <Card
+      interactive
+      className={cn(
+        'group relative overflow-hidden rounded-2xl',
+        isBold
+          ? cn('border-white/15 bg-gradient-to-br text-white shadow-popover', BOLD_GRADIENTS[tone])
+          : styles.card,
+      )}
+    >
+      {/* Pendar sudut & ikon watermark besar */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-75 blur-2xl',
+          isBold ? 'bg-white/30' : styles.orb,
+        )}
+      />
+      <Icon
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -bottom-3 -right-2 h-24 w-24 -rotate-12 transition-transform duration-500 ease-soft group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transition-none',
+          isBold ? 'text-white/[0.16]' : styles.watermark,
+        )}
+      />
+
+      <CardContent className="relative z-10 flex items-start justify-between gap-4 p-5 sm:p-5">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
-          <p className="mt-2 text-[1.75rem] font-bold leading-none tracking-tight text-foreground tabular-nums">
+          <p
+            className={cn(
+              'truncate text-sm font-semibold',
+              isBold ? 'text-white/90' : 'text-foreground/75',
+            )}
+          >
+            {label}
+          </p>
+          <p
+            className={cn(
+              'mt-2 text-[1.85rem] font-bold leading-none tracking-tight tabular-nums',
+              isBold ? 'text-white' : 'text-foreground',
+            )}
+          >
             {value.toLocaleString('id-ID')}
           </p>
-          {hint && <p className="mt-2 truncate text-xs text-muted-foreground/85">{hint}</p>}
+          {hint && (
+            <p
+              className={cn(
+                'mt-2 truncate text-xs font-medium',
+                isBold ? 'text-white/85' : 'text-foreground/70',
+              )}
+            >
+              {hint}
+            </p>
+          )}
         </div>
         <div
           className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 ease-soft group-hover:scale-105',
-            styles.icon,
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 ease-soft group-hover:scale-105',
+            isBold ? 'bg-white/20 text-white shadow-sm ring-1 ring-white/35 backdrop-blur-sm' : styles.icon,
           )}
         >
           <Icon className="h-5 w-5" aria-hidden="true" />

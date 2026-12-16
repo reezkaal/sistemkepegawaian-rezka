@@ -1,5 +1,5 @@
 /**
- * useTheme — hook untuk membaca dan mengubah tema (light/dark/system).
+ * useTheme — hook untuk membaca dan mengubah tema (light/dark).
  *
  * ThemeProvider → ThemeProvider.tsx (hanya komponen)
  * ThemeContext  → themeContext.ts   (hanya context)
@@ -14,7 +14,7 @@
 import { useContext } from 'react'
 import { ThemeContext } from '@/hooks/themeContext'
 
-export type ThemeMode = 'light' | 'dark' | 'system'
+export type ThemeMode = 'light' | 'dark'
 
 export function useTheme() {
   const ctx = useContext(ThemeContext)

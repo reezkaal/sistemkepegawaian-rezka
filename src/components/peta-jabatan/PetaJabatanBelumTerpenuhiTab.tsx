@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowRight, Info } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import EmployeePagination from '@/components/employee/EmployeePagination'
+import { EmptyState } from '@/components/ui/empty-state'
+import Pagination from '@/components/ui/pagination'
 import PetaJabatanFilterCard from '@/components/peta-jabatan/PetaJabatanFilterCard'
 import { usePagedRows } from '@/components/peta-jabatan/petaJabatanUtils'
 import { cn } from '@/lib/utils'
@@ -68,6 +69,28 @@ export default function PetaJabatanBelumTerpenuhiTab({
     return { totalMinus, kurangPns, kurangPppk }
   }, [rows])
 
+  const emptyStateNode = (
+    <EmptyState
+      icon={AlertTriangle}
+      title="Tidak ada jabatan yang kurang pegawai."
+      action={
+        hasActiveFilter ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onResetFilters()
+              resetPage()
+            }}
+          >
+            Reset Filter
+          </Button>
+        ) : undefined
+      }
+    />
+  )
+
   return (
     <div className="space-y-4">
       <div className="flex gap-2.5 rounded-xl border border-border/80 bg-primary-soft/40 p-3.5">
@@ -130,23 +153,7 @@ export default function PetaJabatanBelumTerpenuhiTab({
         {/* Mode Kartu untuk layar HP (< 768px) */}
         <div className="md:hidden">
           {pageItems.length === 0 ? (
-            <div className="flex flex-col items-center gap-2.5 px-4 py-10 text-center text-muted-foreground">
-              <AlertTriangle className="h-8 w-8" aria-hidden="true" />
-              <p className="text-sm">Tidak ada jabatan yang kurang pegawai.</p>
-              {hasActiveFilter && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    onResetFilters()
-                    resetPage()
-                  }}
-                >
-                  Reset Filter
-                </Button>
-              )}
-            </div>
+            emptyStateNode
           ) : (
             <div className="divide-y divide-border">
               {pageItems.map((row) => {
@@ -197,42 +204,26 @@ export default function PetaJabatanBelumTerpenuhiTab({
         </div>
 
           {/* Mode Tabel untuk layar >= 768px */}
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+        <div className="hidden w-full overflow-x-auto md:block">
+          <table className="w-full min-w-[700px] border-collapse text-left text-sm lg:min-w-full">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="px-4 py-3">Jabatan</th>
-                <th scope="col" className="px-2.5 py-3 text-center">Kls</th>
-                <th scope="col" className="px-3 py-3">Kondisi</th>
-                <th scope="col" className="px-2.5 py-3 text-right">ABK</th>
-                <th scope="col" className="px-2.5 py-3 text-right">Terisi</th>
-                <th scope="col" className="px-2.5 py-3 text-right">Kurang PNS</th>
-                <th scope="col" className="px-2.5 py-3 text-right">Kurang PPPK</th>
-                <th scope="col" className="px-2.5 py-3 text-right">Total Kurang</th>
-                <th scope="col" className="px-4 py-3 text-right">Aksi</th>
+              <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th scope="col" className="py-3 pl-4 pr-2.5">Jabatan</th>
+                <th scope="col" className="px-2 py-3 text-center">Kls</th>
+                <th scope="col" className="px-2.5 py-3">Kondisi</th>
+                <th scope="col" className="px-2 py-3 text-right">ABK</th>
+                <th scope="col" className="px-2 py-3 text-right">Terisi</th>
+                <th scope="col" className="px-2 py-3 text-right leading-tight">Kurang PNS</th>
+                <th scope="col" className="px-2 py-3 text-right leading-tight">Kurang PPPK</th>
+                <th scope="col" className="px-2 py-3 text-right leading-tight">Total Kurang</th>
+                <th scope="col" className="py-3 pl-2.5 pr-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
               {pageItems.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center">
-                    <div className="flex flex-col items-center gap-2.5 text-muted-foreground">
-                      <AlertTriangle className="h-8 w-8" aria-hidden="true" />
-                      <p className="text-sm">Tidak ada jabatan yang kurang pegawai.</p>
-                      {hasActiveFilter && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            onResetFilters()
-                            resetPage()
-                          }}
-                        >
-                          Reset Filter
-                        </Button>
-                      )}
-                    </div>
+                  <td colSpan={9} className="p-0">
+                    {emptyStateNode}
                   </td>
                 </tr>
               ) : (
@@ -243,30 +234,29 @@ export default function PetaJabatanBelumTerpenuhiTab({
                       key={row.id}
                       className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
                     >
-                      <td className="px-4 py-3">
+                      <td className="max-w-[260px] py-3 pl-4 pr-2.5">
                         <p className="font-medium text-foreground">{row.jabatan}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{row.unitKerja}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatShortJenisJabatan(row.jenisJabatan)}
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {row.unitKerja} · {formatShortJenisJabatan(row.jenisJabatan)}
                         </p>
                       </td>
-                      <td className="px-2.5 py-3 text-center text-muted-foreground">
+                      <td className="px-2 py-3 text-center text-muted-foreground">
                         {row.kelasJabatan ?? '-'}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
-                        <Badge tone={isLowong ? 'destructive' : 'warning'}>
+                      <td className="whitespace-nowrap px-2.5 py-3">
+                        <Badge tone={isLowong ? 'destructive' : 'warning'} className="whitespace-nowrap">
                           {isLowong ? 'Belum ada orang' : 'Masih kurang'}
                         </Badge>
                       </td>
-                      <td className="px-2.5 py-3 text-right font-medium text-foreground">
+                      <td className="px-2 py-3 text-right font-medium text-foreground">
                         {row.kebutuhanTotal}
                       </td>
-                      <td className="px-2.5 py-3 text-right text-muted-foreground">
+                      <td className="px-2 py-3 text-right text-muted-foreground">
                         {row.bezettingTotal}
                       </td>
                       <td
                         className={cn(
-                          'px-2.5 py-3 text-right font-semibold',
+                          'px-2 py-3 text-right font-semibold',
                           row.selisihPns < 0 ? 'text-destructive' : 'text-muted-foreground',
                         )}
                       >
@@ -274,16 +264,16 @@ export default function PetaJabatanBelumTerpenuhiTab({
                       </td>
                       <td
                         className={cn(
-                          'px-2.5 py-3 text-right font-semibold',
+                          'px-2 py-3 text-right font-semibold',
                           row.selisihPppk < 0 ? 'text-destructive' : 'text-muted-foreground',
                         )}
                       >
                         {minusCell(row.selisihPppk)}
                       </td>
-                      <td className="px-2.5 py-3 text-right font-bold text-destructive">
+                      <td className="px-2 py-3 text-right font-bold text-destructive">
                         {row.selisihTotal}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-right">
                         <Button
                           type="button"
                           variant="outline"
@@ -302,7 +292,7 @@ export default function PetaJabatanBelumTerpenuhiTab({
           </table>
         </div>
 
-        <EmployeePagination
+        <Pagination
           page={page}
           totalPages={totalPages}
           totalResults={rows.length}

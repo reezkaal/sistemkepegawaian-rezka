@@ -1,92 +1,12 @@
 import { useState } from 'react'
 import { Users, UserCheck, UserX, ShieldCheck, Briefcase, HelpCircle, Building2, RotateCw, AlertCircle, X } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { SummaryChip } from '@/components/ui/summary-chip'
+import Pagination from '@/components/ui/pagination'
 import EmployeeFilters from '@/components/employee/EmployeeFilters'
 import EmployeeTable from '@/components/employee/EmployeeTable'
-import EmployeePagination from '@/components/employee/EmployeePagination'
 import { useEmployeeList } from '@/hooks/useEmployeeList'
 import { cn } from '@/lib/utils'
-
-function SummaryChip({
-  icon: Icon,
-  label,
-  value,
-  tone,
-  active,
-  onClick,
-}: {
-  icon: typeof Users
-  label: string
-  value: number
-  tone: 'violet' | 'primary' | 'success' | 'muted' | 'amber'
-  active?: boolean
-  onClick?: () => void
-}) {
-  const toneStyles = {
-    violet: {
-      icon: 'bg-violet/15 text-violet ring-1 ring-violet/20',
-      border: 'border-t-2 border-t-violet/70',
-    },
-    primary: {
-      icon: 'bg-primary/15 text-primary ring-1 ring-primary/20',
-      border: 'border-t-2 border-t-primary/70',
-    },
-    success: {
-      icon: 'bg-success/15 text-success ring-1 ring-success/20',
-      border: 'border-t-2 border-t-success/70',
-    },
-    muted: {
-      icon: 'bg-muted text-muted-foreground ring-1 ring-border',
-      border: 'border-t-2 border-t-muted-foreground/40',
-    },
-    amber: {
-      icon: 'bg-amber/15 text-amber ring-1 ring-amber/20',
-      border: 'border-t-2 border-t-amber/70',
-    },
-  }[tone]
-
-  const content = (
-    <>
-      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toneStyles.icon}`}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0 text-left">
-        <p className="text-lg font-bold leading-none tabular-nums text-foreground">
-          {value.toLocaleString('id-ID')}
-        </p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">{label}</p>
-      </div>
-    </>
-  )
-
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={active}
-        className={cn(
-          'flex items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-card transition-all cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card-hover',
-          toneStyles.border,
-          active ? 'border-primary ring-2 ring-primary/25' : 'border-border/90',
-        )}
-      >
-        {content}
-      </button>
-    )
-  }
-
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-xl border border-border/90 bg-card px-4 py-3 shadow-card',
-        toneStyles.border,
-      )}
-    >
-      {content}
-    </div>
-  )
-}
 
 interface EmployeesProps {
   source?: 'pusat' | 'upt'
@@ -199,7 +119,7 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
 
       {/* Summary strip */}
       {isUpt ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
           <SummaryChip icon={Users} label="Total Pegawai UPT" value={summary.total} tone="violet" />
           <SummaryChip icon={Building2} label="Satker UPT" value={satkerOptions.length} tone="primary" />
           <SummaryChip icon={ShieldCheck} label="Pegawai PNS" value={summary.totalPNS} tone="primary" />
@@ -211,10 +131,11 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
             tone="amber"
             active={statusFilter === 'LAINNYA'}
             onClick={() => setStatusFilter((prev) => (prev === 'LAINNYA' ? '' : 'LAINNYA'))}
+            className="col-span-2 sm:col-span-1"
           />
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 2xl:grid-cols-6">
           <SummaryChip icon={Users} label="Total Pegawai" value={summary.total} tone="violet" />
           <SummaryChip
             icon={UserCheck}
@@ -275,7 +196,7 @@ export default function Employees({ source = 'pusat' }: EmployeesProps) {
           namaSortDirection={namaSortDirection}
           onToggleNamaSort={onToggleNamaSort}
         />
-        <EmployeePagination
+        <Pagination
           page={page}
           totalPages={totalPages}
           totalResults={totalResults}

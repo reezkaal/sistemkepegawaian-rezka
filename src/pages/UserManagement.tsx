@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import { SummaryChip } from '@/components/ui/summary-chip'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/hooks/useAuth'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -123,30 +124,134 @@ export default function UserManagement() {
       </div>
 
       {/* Summary Chips */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <SummaryChip icon={UserCog} label="Total" value={counts.total} tone="violet" />
         <SummaryChip icon={Shield} label="Superadmin" value={counts.superadmin} tone="destructive" />
-        <SummaryChip icon={ShieldCheck} label="Admin" value={counts.admin} tone="warning" />
+        <SummaryChip icon={ShieldCheck} label="Admin" value={counts.admin} tone="amber" />
         <SummaryChip icon={User} label="User" value={counts.user} tone="muted" />
       </div>
 
-      {/* User Table */}
+      {/* User Table & Mobile Card View */}
       <Card className="overflow-hidden p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        {/* Mode Kartu untuk layar HP (< 768px) */}
+        <div className="md:hidden">
+          {isLoading ? (
+            <div className="px-4 py-12 text-center text-sm text-muted-foreground">
+              <RotateCw className="mx-auto mb-2 h-5 w-5 animate-spin" aria-hidden="true" />
+              Memuat data pengguna...
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+              <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
+              <span className="text-xs text-destructive">{error}</span>
+              <button
+                type="button"
+                onClick={fetchUsers}
+                className="mt-1 text-xs font-medium text-primary hover:underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          ) : users.length === 0 ? (
+            <div className="px-4 py-12 text-center text-sm text-muted-foreground">
+              Belum ada pengguna terdaftar.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {users.map((u) => {
+                const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.user
+                const isSuperadmin = u.role === 'superadmin'
+                const isCurrent = u.id === currentUser?.id
+                const canManage = currentUser?.role === 'superadmin' || !isSuperadmin
+
+                return (
+                  <div
+                    key={`mob-${u.id}`}
+                    className="space-y-3 p-4 transition-colors hover:bg-primary-soft/30"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="break-words font-semibold text-foreground">{u.nama}</p>
+                          {isCurrent && (
+                            <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                              Anda
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                          NIP: {u.nip || '—'}
+                        </p>
+                      </div>
+                      <Badge tone={rc.tone} className="shrink-0">
+                        <rc.icon className="h-3 w-3" aria-hidden="true" />
+                        {rc.label}
+                      </Badge>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+                      {canManage ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEditingUser(u)}
+                            title="Edit Pengguna"
+                            aria-label={`Edit pengguna ${u.nama}`}
+                            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setResettingUser(u)}
+                            title="Reset Password"
+                            aria-label={`Reset password ${u.nama}`}
+                            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-warning transition-colors hover:bg-warning/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Reset</span>
+                          </button>
+                          {!isCurrent && (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingUser(u)}
+                              title="Hapus Pengguna"
+                              aria-label={`Hapus pengguna ${u.nama}`}
+                              className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-border bg-background px-3.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-xs italic text-muted-foreground">Terkunci</span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Mode Tabel untuk layar >= 768px */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-border bg-secondary/50">
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Nama</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">NIP</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Role</th>
-                <th className="px-4 py-3 text-right font-medium text-muted-foreground">Aksi</th>
+              <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th scope="col" className="px-4 py-3">Nama</th>
+                <th scope="col" className="px-4 py-3">NIP</th>
+                <th scope="col" className="px-4 py-3">Role</th>
+                <th scope="col" className="px-4 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-12 text-center text-muted-foreground">
-                    <RotateCw className="mx-auto mb-2 h-5 w-5 animate-spin" />
+                    <RotateCw className="mx-auto mb-2 h-5 w-5 animate-spin" aria-hidden="true" />
                     Memuat data pengguna...
                   </td>
                 </tr>
@@ -154,7 +259,7 @@ export default function UserManagement() {
                 <tr>
                   <td colSpan={4} className="px-4 py-12 text-center">
                     <div className="flex flex-col items-center gap-2">
-                      <AlertCircle className="h-5 w-5 text-destructive" />
+                      <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
                       <span className="text-xs text-destructive">{error}</span>
                       <button
                         type="button"
@@ -180,7 +285,10 @@ export default function UserManagement() {
                   const canManage = currentUser?.role === 'superadmin' || !isSuperadmin
 
                   return (
-                    <tr key={u.id} className="border-b border-border last:border-0 hover:bg-secondary/30 transition-colors">
+                    <tr
+                      key={u.id}
+                      className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
+                    >
                       <td className="px-4 py-3">
                         <span className="font-medium text-foreground">{u.nama}</span>
                         {isCurrent && (
@@ -189,7 +297,7 @@ export default function UserManagement() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="px-4 py-3 text-xs tabular-nums text-muted-foreground">
                         {u.nip || '—'}
                       </td>
                       <td className="px-4 py-3">
@@ -200,39 +308,39 @@ export default function UserManagement() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         {canManage ? (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => setEditingUser(u)}
                               title="Edit Pengguna"
-                              aria-label="Edit Pengguna"
-                              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-label={`Edit pengguna ${u.nama}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                              <Edit2 className="h-4 w-4" />
+                              <Edit2 className="h-4 w-4" aria-hidden="true" />
                             </button>
                             <button
                               type="button"
                               onClick={() => setResettingUser(u)}
                               title="Reset Password"
-                              aria-label="Reset Password"
-                              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-warning/10 hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              aria-label={`Reset password ${u.nama}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-warning/10 hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                              <KeyRound className="h-4 w-4" />
+                              <KeyRound className="h-4 w-4" aria-hidden="true" />
                             </button>
                             {!isCurrent && (
                               <button
                                 type="button"
                                 onClick={() => setDeletingUser(u)}
                                 title="Hapus Pengguna"
-                                aria-label="Hapus Pengguna"
-                                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                aria-label={`Hapus pengguna ${u.nama}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground/60 italic">Terkunci</span>
+                          <span className="text-xs italic text-muted-foreground">Terkunci</span>
                         )}
                       </td>
                     </tr>
@@ -274,37 +382,6 @@ export default function UserManagement() {
         onOpenChange={(open: boolean) => !open && setDeletingUser(null)}
         onSuccess={fetchUsers}
       />
-    </div>
-  )
-}
-
-function SummaryChip({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: typeof UserCog
-  label: string
-  value: number
-  tone: 'violet' | 'destructive' | 'warning' | 'muted'
-}) {
-  const toneStyles = {
-    violet: 'bg-violet/10 text-violet',
-    destructive: 'bg-destructive/10 text-destructive',
-    warning: 'bg-warning/10 text-warning',
-    muted: 'bg-muted text-muted-foreground',
-  }[tone]
-
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
-      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneStyles}`}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-lg font-bold leading-none text-foreground">{value}</p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">{label}</p>
-      </div>
     </div>
   )
 }

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Filter, Search, Users, X } from 'lucide-react'
+import { ArrowUpRight, Search, Users } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
+import { FilterHeader } from '@/components/ui/filter-header'
 import { normalizeTextKey } from '@/services/petaJabatan'
 import type { PemangkuPersonLink, TusiTimItem } from '@/types/petaJabatan'
 
@@ -67,30 +69,7 @@ export default function PetaJabatanTusiTab({
       <Card>
         <CardContent className="p-4 sm:p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Filter &amp; Pencarian
-                </span>
-                {activeCount > 0 && (
-                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    {activeCount} aktif
-                  </span>
-                )}
-              </div>
-
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                  <span>Reset Filter</span>
-                </button>
-              )}
-            </div>
+            <FilterHeader activeCount={activeCount} onReset={handleReset} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -138,14 +117,12 @@ export default function PetaJabatanTusiTab({
 
       {filteredTeams.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-            <Users className="h-8 w-8" aria-hidden="true" />
-            <p className="text-sm font-medium text-foreground">
-              Tidak ada tim kerja yang sesuai dengan pencarian.
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Ubah kata kunci pencarian atau pilih unit kerja lain.
-            </p>
+          <CardContent className="p-0">
+            <EmptyState
+              icon={Users}
+              title="Tidak ada tim kerja yang sesuai dengan pencarian."
+              description="Ubah kata kunci pencarian atau pilih unit kerja lain."
+            />
           </CardContent>
         </Card>
       ) : (

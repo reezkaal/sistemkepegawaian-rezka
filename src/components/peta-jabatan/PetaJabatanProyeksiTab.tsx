@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { CalendarRange, Filter, Search, X } from 'lucide-react'
+import { CalendarRange, Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import EmployeePagination from '@/components/employee/EmployeePagination'
+import { EmptyState } from '@/components/ui/empty-state'
+import { FilterHeader } from '@/components/ui/filter-header'
+import Pagination from '@/components/ui/pagination'
 import { usePagedRows } from '@/components/peta-jabatan/petaJabatanUtils'
 import { cn } from '@/lib/utils'
 import { formatUnitLabel, normalizeBidangKey } from '@/services/petaJabatan'
@@ -36,6 +38,51 @@ const selectCls =
 
 const labelCls =
   'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
+
+const MAX_SHORT_STATUS_LEN = 26
+
+function resolveUsulanStatusBadge(
+  keterangan: string,
+  terpenuhi: boolean,
+): { label: string; extraNote: string | null; tone: 'success' | 'muted' } {
+  const clean = keterangan.trim()
+  if (clean && clean.length <= MAX_SHORT_STATUS_LEN) {
+    return {
+      label: clean,
+      extraNote: null,
+      tone: terpenuhi ? 'success' : 'muted',
+    }
+  }
+  return {
+    label: terpenuhi ? 'Terpenuhi' : 'Usulan',
+    extraNote: clean || null,
+    tone: terpenuhi ? 'success' : 'muted',
+  }
+}
+
+function ExpandableText({ text, fallback = '-' }: { text: string; fallback?: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const clean = text.trim()
+  if (!clean) return <span>{fallback}</span>
+  const isLong = clean.length > 105
+
+  return (
+    <div>
+      <p className={cn(!expanded && isLong && 'line-clamp-3')} title={isLong && !expanded ? clean : undefined}>
+        {clean}
+      </p>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="mt-1 text-[11px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {expanded ? 'Ringkas' : 'Lihat semua'}
+        </button>
+      )}
+    </div>
+  )
+}
 
 export default function PetaJabatanProyeksiTab({
   proyeksi5Tahun,
@@ -260,30 +307,7 @@ export default function PetaJabatanProyeksiTab({
       <Card>
         <CardContent className="p-4 sm:p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Filter &amp; Pencarian
-                </span>
-                {activeFilterCount > 0 && (
-                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    {activeFilterCount} aktif
-                  </span>
-                )}
-              </div>
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                  <span>Reset Filter</span>
-                </button>
-              )}
-            </div>
+            <FilterHeader activeCount={activeFilterCount} onReset={handleResetFilters} />
 
             <div
               className={cn(
@@ -378,10 +402,10 @@ export default function PetaJabatanProyeksiTab({
           {/* Mode Ringkas HP (< 768px) */}
           <div className="divide-y divide-border md:hidden">
             {bupPaging.pageItems.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-                <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                <p className="text-sm">Tidak ada baris proyeksi yang sesuai filter.</p>
-              </div>
+              <EmptyState
+                icon={CalendarRange}
+                title="Tidak ada baris proyeksi yang sesuai filter."
+              />
             ) : (
               bupPaging.pageItems.map((row, idx) => (
                 <div
@@ -445,21 +469,21 @@ export default function PetaJabatanProyeksiTab({
           </div>
 
           {/* Mode Tabel (>= 768px) */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[740px] border-collapse text-left text-sm">
+          <div className="hidden w-full overflow-x-auto md:block">
+            <table className="w-full min-w-[680px] border-collapse text-left text-sm lg:min-w-full">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="min-w-[180px] px-4 py-3">Jabatan</th>
-                  <th scope="col" className="px-2.5 py-3">Unit Kerja</th>
-                  <th scope="col" className="px-2 py-3 text-right">Saat Ini</th>
-                  <th scope="col" className="px-2 py-3 text-right">ABK</th>
-                  <th scope="col" className="px-2 py-3 text-right">Selisih</th>
+                <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th scope="col" className="min-w-[140px] py-3 pl-4 pr-2">Jabatan</th>
+                  <th scope="col" className="px-2 py-3">Unit Kerja</th>
+                  <th scope="col" className="whitespace-nowrap px-1.5 py-3 text-right">Saat Ini</th>
+                  <th scope="col" className="px-1.5 py-3 text-right">ABK</th>
+                  <th scope="col" className="px-1.5 py-3 text-right">Selisih</th>
                   {PROYEKSI_YEARS.map((y) => (
-                    <th key={`th-p-${y}`} scope="col" className="px-2 py-3 text-center" title={`Pensiun BUP ${y}`}>
+                    <th key={`th-p-${y}`} scope="col" className="whitespace-nowrap px-1.5 py-3 text-center" title={`Pensiun BUP ${y}`}>
                       BUP &apos;{y.slice(2)}
                     </th>
                   ))}
-                  <th scope="col" className="px-3 py-3 text-right" title="Usulan rekrutmen 5 tahun">
+                  <th scope="col" className="py-3 pl-1.5 pr-4 text-right" title="Usulan rekrutmen 5 tahun">
                     Usulan
                   </th>
                 </tr>
@@ -467,11 +491,11 @@ export default function PetaJabatanProyeksiTab({
               <tbody className="divide-y divide-border tabular-nums">
                 {bupPaging.pageItems.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-4 py-10 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                        <p className="text-sm">Tidak ada baris proyeksi yang sesuai filter.</p>
-                      </div>
+                    <td colSpan={11} className="p-0">
+                      <EmptyState
+                        icon={CalendarRange}
+                        title="Tidak ada baris proyeksi yang sesuai filter."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -480,17 +504,19 @@ export default function PetaJabatanProyeksiTab({
                       key={`${row.bidang}-${row.jabatan}-${idx}`}
                       className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
                     >
-                      <td className="px-4 py-3 font-medium text-foreground">{row.jabatan}</td>
-                      <td className="whitespace-nowrap px-2.5 py-3 text-muted-foreground">
+                      <td className="max-w-[220px] py-3 pl-4 pr-2 font-medium text-foreground">
+                        {row.jabatan}
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-3 text-muted-foreground">
                         {formatUnitLabel(row.bidang)}
                       </td>
-                      <td className="px-2 py-3 text-right text-foreground">{row.eksistingTotal}</td>
-                      <td className="px-2 py-3 text-right text-muted-foreground">
+                      <td className="px-1.5 py-3 text-right text-foreground">{row.eksistingTotal}</td>
+                      <td className="px-1.5 py-3 text-right text-muted-foreground">
                         {row.kebutuhanAbk}
                       </td>
                       <td
                         className={cn(
-                          'px-2 py-3 text-right font-semibold',
+                          'px-1.5 py-3 text-right font-semibold',
                           row.selisih < 0
                             ? 'text-destructive'
                             : row.selisih > 0
@@ -504,7 +530,7 @@ export default function PetaJabatanProyeksiTab({
                         <td
                           key={`${row.jabatan}-bup-${y}`}
                           className={cn(
-                            'px-2 py-3 text-center',
+                            'px-1.5 py-3 text-center',
                             row.pensiun[y] > 0
                               ? 'font-bold text-warning'
                               : 'text-muted-foreground/60',
@@ -513,7 +539,7 @@ export default function PetaJabatanProyeksiTab({
                           {row.pensiun[y]}
                         </td>
                       ))}
-                      <td className="px-3 py-3 text-right font-semibold text-primary">
+                      <td className="py-3 pl-1.5 pr-4 text-right font-semibold text-primary">
                         {row.totalProyeksi5Tahun}
                       </td>
                     </tr>
@@ -523,7 +549,7 @@ export default function PetaJabatanProyeksiTab({
             </table>
           </div>
 
-          <EmployeePagination
+          <Pagination
             page={bupPaging.page}
             totalPages={bupPaging.totalPages}
             totalResults={filteredProyeksi.length}
@@ -550,13 +576,20 @@ export default function PetaJabatanProyeksiTab({
 
           <div className="divide-y divide-border md:hidden">
             {usulanPaging.pageItems.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-                <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                <p className="text-sm">Tidak ada data usulan formasi yang sesuai.</p>
-              </div>
+              <EmptyState
+                icon={CalendarRange}
+                title="Tidak ada data usulan formasi yang sesuai."
+              />
             ) : (
               usulanPaging.pageItems.map((u, idx) => {
                 const terpenuhi = u.realisasi >= u.formasi && u.formasi > 0
+                const st = resolveUsulanStatusBadge(u.keterangan, terpenuhi)
+                const kualifikasiFull = [
+                  u.jenjangPendidikan ? `${u.jenjangPendidikan}: ${u.kualifikasiPendidikan}` : u.kualifikasiPendidikan,
+                  st.extraNote,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
                 return (
                   <div
                     key={`mob-u-${u.tahun}-${u.jabatan}-${idx}`}
@@ -567,11 +600,9 @@ export default function PetaJabatanProyeksiTab({
                         <Badge tone="muted">{u.tahun}</Badge>
                         <Badge tone="secondary">{u.jenisPengadaan}</Badge>
                       </div>
-                      {terpenuhi ? (
-                        <Badge tone="success">{u.keterangan || 'Terpenuhi'}</Badge>
-                      ) : (
-                        <Badge tone="muted">{u.keterangan || 'Usulan'}</Badge>
-                      )}
+                      <Badge tone={st.tone} className="whitespace-nowrap">
+                        {st.label}
+                      </Badge>
                     </div>
                     <p className="break-words text-sm font-semibold text-foreground">{u.jabatan}</p>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground tabular-nums">
@@ -583,11 +614,10 @@ export default function PetaJabatanProyeksiTab({
                         Realisasi: <strong className="text-foreground">{u.realisasi}</strong>
                       </span>
                     </div>
-                    {u.kualifikasiPendidikan && (
-                      <p className="break-words text-xs leading-relaxed text-muted-foreground">
-                        {u.jenjangPendidikan ? `${u.jenjangPendidikan}: ` : ''}
-                        {u.kualifikasiPendidikan}
-                      </p>
+                    {kualifikasiFull && (
+                      <div className="break-words text-xs leading-relaxed text-muted-foreground">
+                        <ExpandableText text={kualifikasiFull} />
+                      </div>
                     )}
                   </div>
                 )
@@ -595,69 +625,81 @@ export default function PetaJabatanProyeksiTab({
             )}
           </div>
 
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+          <div className="hidden w-full overflow-x-auto md:block">
+            <table className="w-full min-w-[680px] border-collapse text-left text-sm lg:min-w-full">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="px-4 py-3">Tahun</th>
-                  <th scope="col" className="px-4 py-3">Pengadaan</th>
-                  <th scope="col" className="px-4 py-3">Jabatan</th>
-                  <th scope="col" className="px-4 py-3">Unit Kerja</th>
-                  <th scope="col" className="px-4 py-3">Kualifikasi Pendidikan</th>
-                  <th scope="col" className="px-4 py-3 text-right">Formasi</th>
-                  <th scope="col" className="px-4 py-3 text-right">Realisasi</th>
-                  <th scope="col" className="px-4 py-3">Status</th>
+                <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th scope="col" className="py-3 pl-4 pr-2">Tahun</th>
+                  <th scope="col" className="px-2 py-3">Pengadaan</th>
+                  <th scope="col" className="px-2.5 py-3">Jabatan</th>
+                  <th scope="col" className="px-2 py-3 leading-tight">Unit Kerja</th>
+                  <th scope="col" className="px-2.5 py-3 leading-tight">Kualifikasi Pendidikan</th>
+                  <th scope="col" className="px-2 py-3 text-right">Formasi</th>
+                  <th scope="col" className="px-2 py-3 text-right">Realisasi</th>
+                  <th scope="col" className="py-3 pl-2 pr-4">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {usulanPaging.pageItems.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                        <p className="text-sm">Tidak ada data usulan formasi yang sesuai.</p>
-                      </div>
+                    <td colSpan={8} className="p-0">
+                      <EmptyState
+                        icon={CalendarRange}
+                        title="Tidak ada data usulan formasi yang sesuai."
+                      />
                     </td>
                   </tr>
                 ) : (
                   usulanPaging.pageItems.map((u, idx) => {
                     const terpenuhi = u.realisasi >= u.formasi && u.formasi > 0
+                    const st = resolveUsulanStatusBadge(u.keterangan, terpenuhi)
+                    const kualifikasiFull = [
+                      u.jenjangPendidikan
+                        ? `${u.jenjangPendidikan}: ${u.kualifikasiPendidikan || '-'}`
+                        : u.kualifikasiPendidikan,
+                      st.extraNote,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
                     return (
                       <tr
                         key={`${u.tahun}-${u.jabatan}-${idx}`}
-                        className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
+                        className="align-top transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
                       >
-                        <td className="px-4 py-3 font-semibold tabular-nums text-foreground">
+                        <td className="py-3 pl-4 pr-2 font-semibold tabular-nums text-foreground">
                           {u.tahun}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <Badge tone="secondary">{u.jenisPengadaan}</Badge>
-                          {u.jenisFormasi && (
-                            <span className="ml-1.5 text-xs text-muted-foreground">
-                              {u.jenisFormasi}
-                            </span>
-                          )}
+                        <td className="px-2 py-3">
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge tone="secondary" className="whitespace-nowrap">
+                              {u.jenisPengadaan}
+                            </Badge>
+                            {u.jenisFormasi && (
+                              <span className="text-[11px] leading-tight text-muted-foreground">
+                                {u.jenisFormasi}
+                              </span>
+                            )}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 font-medium text-foreground">{u.jabatan}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                        <td className="max-w-[180px] px-2.5 py-3 font-medium text-foreground">
+                          {u.jabatan}
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-3 text-muted-foreground">
                           {formatUnitLabel(u.unitKerja)}
                         </td>
-                        <td className="max-w-xs px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                          {u.jenjangPendidikan ? `${u.jenjangPendidikan}: ` : ''}
-                          {u.kualifikasiPendidikan || '-'}
+                        <td className="max-w-[230px] px-2.5 py-3 text-xs leading-relaxed text-muted-foreground">
+                          <ExpandableText text={kualifikasiFull} />
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                        <td className="px-2 py-3 text-right font-semibold tabular-nums text-foreground">
                           {u.formasi}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                        <td className="px-2 py-3 text-right font-semibold tabular-nums text-foreground">
                           {u.realisasi}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          {terpenuhi ? (
-                            <Badge tone="success">{u.keterangan || 'Terpenuhi'}</Badge>
-                          ) : (
-                            <Badge tone="muted">{u.keterangan || 'Usulan'}</Badge>
-                          )}
+                        <td className="whitespace-nowrap py-3 pl-2 pr-4">
+                          <Badge tone={st.tone} className="whitespace-nowrap">
+                            {st.label}
+                          </Badge>
                         </td>
                       </tr>
                     )
@@ -667,7 +709,7 @@ export default function PetaJabatanProyeksiTab({
             </table>
           </div>
 
-          <EmployeePagination
+          <Pagination
             page={usulanPaging.page}
             totalPages={usulanPaging.totalPages}
             totalResults={filteredUsulan.length}
@@ -694,10 +736,10 @@ export default function PetaJabatanProyeksiTab({
 
           <div className="divide-y divide-border md:hidden">
             {evalPaging.pageItems.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-                <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                <p className="text-sm">Tidak ada data evaluasi realisasi yang sesuai.</p>
-              </div>
+              <EmptyState
+                icon={CalendarRange}
+                title="Tidak ada data evaluasi realisasi yang sesuai."
+              />
             ) : (
               evalPaging.pageItems.map((ev, idx) => (
                 <div
@@ -726,54 +768,62 @@ export default function PetaJabatanProyeksiTab({
             )}
           </div>
 
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+          <div className="hidden w-full overflow-x-auto md:block">
+            <table className="w-full min-w-[700px] border-collapse text-left text-sm lg:min-w-full">
               <thead>
-                <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="px-4 py-3">Pengadaan</th>
-                  <th scope="col" className="px-4 py-3">Jabatan</th>
-                  <th scope="col" className="px-4 py-3">Kualifikasi</th>
-                  <th scope="col" className="px-4 py-3">Unit Kerja</th>
-                  <th scope="col" className="px-4 py-3 text-right">Formasi</th>
-                  <th scope="col" className="px-4 py-3 text-right">Realisasi</th>
-                  <th scope="col" className="px-4 py-3">Keterangan</th>
+                <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <th scope="col" className="py-3 pl-4 pr-2.5">Pengadaan</th>
+                  <th scope="col" className="px-2.5 py-3">Jabatan</th>
+                  <th scope="col" className="px-2.5 py-3">Kualifikasi</th>
+                  <th scope="col" className="px-2.5 py-3">Unit Kerja</th>
+                  <th scope="col" className="px-2 py-3 text-right">Formasi</th>
+                  <th scope="col" className="px-2 py-3 text-right">Realisasi</th>
+                  <th scope="col" className="py-3 pl-2.5 pr-4">Keterangan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {evalPaging.pageItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <CalendarRange className="h-8 w-8" aria-hidden="true" />
-                        <p className="text-sm">Tidak ada data evaluasi realisasi yang sesuai.</p>
-                      </div>
+                    <td colSpan={7} className="p-0">
+                      <EmptyState
+                        icon={CalendarRange}
+                        title="Tidak ada data evaluasi realisasi yang sesuai."
+                      />
                     </td>
                   </tr>
                 ) : (
                   evalPaging.pageItems.map((ev, idx) => (
                     <tr
                       key={`eval-${ev.jabatan}-${idx}`}
-                      className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
+                      className="align-top transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
                     >
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <Badge tone="secondary">{ev.jenisPengadaan}</Badge>
+                      <td className="whitespace-nowrap py-3 pl-4 pr-2.5">
+                        <Badge tone="secondary" className="whitespace-nowrap">
+                          {ev.jenisPengadaan}
+                        </Badge>
                       </td>
-                      <td className="px-4 py-3 font-medium text-foreground">{ev.jabatan}</td>
-                      <td className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                        {ev.kualifikasiPendidikan}
+                      <td className="max-w-[200px] px-2.5 py-3 font-medium text-foreground">
+                        {ev.jabatan}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                      <td className="max-w-[210px] px-2.5 py-3 text-xs leading-relaxed text-muted-foreground">
+                        <ExpandableText text={ev.kualifikasiPendidikan} />
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-3 text-muted-foreground">
                         {formatUnitLabel(ev.bidang || ev.unitKerja)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-foreground">
+                      <td className="px-2 py-3 text-right tabular-nums text-foreground">
                         {ev.formasi}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                      <td className="px-2 py-3 text-right font-semibold tabular-nums text-foreground">
                         {ev.realisasi}
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge tone={ev.sisaFormasi === 0 ? 'success' : 'warning'}>
-                          {ev.keterangan || 'Diproses'}
+                      <td className="whitespace-nowrap py-3 pl-2.5 pr-4">
+                        <Badge tone={ev.sisaFormasi === 0 ? 'success' : 'warning'} className="whitespace-nowrap">
+                          {ev.keterangan && ev.keterangan.length <= MAX_SHORT_STATUS_LEN
+                            ? ev.keterangan
+                            : ev.sisaFormasi === 0
+                              ? 'Sudah terpenuhi'
+                              : 'Diproses'}
                         </Badge>
                       </td>
                     </tr>
@@ -783,7 +833,7 @@ export default function PetaJabatanProyeksiTab({
             </table>
           </div>
 
-          <EmployeePagination
+          <Pagination
             page={evalPaging.page}
             totalPages={evalPaging.totalPages}
             totalResults={filteredEvaluasi.length}

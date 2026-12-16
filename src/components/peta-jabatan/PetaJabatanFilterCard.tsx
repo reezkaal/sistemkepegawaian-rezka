@@ -1,4 +1,5 @@
-import { Search, Filter, X } from 'lucide-react'
+import { Search } from 'lucide-react'
+import { FilterHeader } from '@/components/ui/filter-header'
 
 interface PetaJabatanFilterCardProps {
   searchQuery: string
@@ -29,7 +30,7 @@ const inputCls =
   'transition-colors duration-200'
 
 const selectCls =
-  'h-9 w-full rounded-lg border border-input bg-background/70 px-3 text-sm text-foreground ' +
+  'h-9 w-full rounded-lg border border-input bg-background/70 px-2.5 text-sm text-foreground ' +
   'hover:border-border hover:bg-background focus:border-primary/50 focus:bg-background ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ' +
   'transition-colors duration-200 cursor-pointer'
@@ -60,33 +61,10 @@ export default function PetaJabatanFilterCard({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            Filter &amp; Pencarian
-          </span>
-          {activeCount > 0 && (
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {activeCount} aktif
-            </span>
-          )}
-        </div>
+      <FilterHeader activeCount={activeCount} onReset={onReset} />
 
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-            <span>Reset Filter</span>
-          </button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:flex xl:items-end xl:gap-3">
+        <div className="sm:col-span-2 lg:col-span-4 xl:min-w-[200px] xl:flex-[2]">
           <label htmlFor="pj-filter-cari" className={labelCls}>
             {searchLabel}
           </label>
@@ -106,7 +84,7 @@ export default function PetaJabatanFilterCard({
           </div>
         </div>
 
-        <div>
+        <div className="lg:col-span-2 xl:w-[104px] xl:shrink-0">
           <label htmlFor="pj-filter-tahun" className={labelCls}>
             Tahun
           </label>
@@ -123,10 +101,8 @@ export default function PetaJabatanFilterCard({
             ))}
           </select>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
+        <div className="lg:col-span-2 xl:min-w-[140px] xl:flex-1">
           <label htmlFor="pj-filter-unit" className={labelCls}>
             Unit Kerja
           </label>
@@ -145,9 +121,9 @@ export default function PetaJabatanFilterCard({
           </select>
         </div>
 
-        <div>
+        <div className="lg:col-span-2 xl:min-w-[160px] xl:flex-1">
           <label htmlFor="pj-filter-jenis" className={labelCls}>
-            Kelompok Jabatan
+            Kelompok
           </label>
           <select
             id="pj-filter-jenis"
@@ -164,7 +140,7 @@ export default function PetaJabatanFilterCard({
           </select>
         </div>
 
-        <div>
+        <div className="lg:col-span-2 xl:min-w-[155px] xl:flex-1">
           <label htmlFor="pj-filter-status" className={labelCls}>
             Kondisi
           </label>

@@ -44,6 +44,9 @@
 // === Konfigurasi ===
 
 var SPREADSHEET_ID = '1KKsrAxfSZ0XOLocHBg82eMZwtYeFtYF_1KTpTHXzz_8';
+// Fallback langsung ke spreadsheet DUK sumber apabila tab DUK pada SPREADSHEET_ID
+// memakai IMPORTRANGE yang gagal/kosong saat dibaca server-side oleh Apps Script.
+var MASTER_DUK_SPREADSHEET_ID = '1hrVRcCnnr9Ge0LaYliCflQcomPtUSDpCiHeTqWmku-0';
 var SHEET_NAME = 'DUK';
 
 var REKAP_CUTI_SHEET_NAME = 'REKAP CUTI';
@@ -70,7 +73,7 @@ var PERSURATAN_DATA_START_ROW = 2;
 var PERSURATAN_LAST_COL = 9;
 
 var PETA_JABATAN_SPREADSHEET_ID = '1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4';
-var PETA_JABATAN_CACHE_KEY = 'hris_peta_jabatan_data_v2';
+var PETA_JABATAN_CACHE_KEY = 'hris_peta_jabatan_data_v3';
 
 /**
  * Baris data pertama (1-indexed). Sheet DUK memiliki 7 baris header:
@@ -108,7 +111,7 @@ var LEAVE_LAST_COL = 75;
  * Cache key untuk CacheService. Satu key menyimpan seluruh gabungan
  * employees + leave (?resource=all) sebagai JSON string.
  */
-var CACHE_KEY = 'hris_all_data';
+var CACHE_KEY = 'hris_all_data_v2';
 
 /**
  * TTL cache dalam detik.
@@ -286,10 +289,8 @@ function buildEmployees_(rows) {
     var r = rows[i];
 
     var nip = toString_(r[2]);
-    if (!nip) continue;
-
     var nama = toString_(r[1]);
-    if (!nama) continue;
+    if (!isValidDukIdentity_(nama, nip)) continue;
 
     var aktifInfo = getAktifInfo_(r, ym);
 
@@ -835,39 +836,91 @@ function readTusi_(ss) {
 
 function readDukPetaPegawai_(petaSs, sheetPeriod) {
   var sheet = petaSs.getSheetByName('DUK');
-  if (!sheet) return [];
-
-  var lastRow = Math.min(sheet.getLastRow(), 500);
-  if (lastRow < 8) return [];
-
-  // Sheet DUK internal di 1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4:
-  // B=PEGAWAI(1), C=NIP(2), D=GOL(3), E=JABATAN(4), F=ESELON(5), G=BIDANG/BAGIAN(6), H=STATUS(7)
-  var rows = sheet.getRange(8, 1, lastRow - 7, 8).getValues();
   var list = [];
   var periodYearKey = String(sheetPeriod.year);
 
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    var nama = toString_(r[1]);
-    var nip = toString_(r[2]);
-    if (!nama || !nip) continue;
+  if (sheet) {
+    var lastRow = Math.min(sheet.getLastRow(), 500);
+    if (lastRow >= 8) {
+      // Sheet DUK internal di 1r8tUNNo5OykstEY45NWOH6WQ9tCtOTUM4_4jno40vm4:
+      // B=PEGAWAI(1), C=NIP(2), D=GOL(3), E=JABATAN(4), F=ESELON(5), G=BIDANG/BAGIAN(6), H=STATUS(7)
+      var rows = sheet.getRange(8, 1, lastRow - 7, Math.min(sheet.getLastColumn(), 8)).getValues();
 
-    var bidang = normalizeBidangKode_(r[6]);
-    var aktifPerTahun = {};
-    aktifPerTahun[periodYearKey] = [sheetPeriod.month];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var nama = toString_(r[1]);
+        var nip = toString_(r[2]);
+        if (!isValidDukIdentity_(nama, nip)) continue;
+
+        var bidang = normalizeBidangKode_(r[6]);
+        var aktifPerTahun = {};
+        aktifPerTahun[periodYearKey] = [sheetPeriod.month];
+
+        list.push({
+          nama: nama,
+          nip: nip,
+          golongan: toString_(r[3]) || '',
+          jabatan: toString_(r[4]) || '',
+          kelasJabatan: '',
+          eselon: toString_(r[5]) || '',
+          status: (toString_(r[7]) || '').toUpperCase(),
+          satker: 'PPSDMPU',
+          bidangBagian: bidang,
+          statusAktifSaatIni: true,
+          aktifPerTahun: aktifPerTahun
+        });
+      }
+    }
+  }
+
+  if (list.length > 0) {
+    return list;
+  }
+
+  // Fallback langsung ke DUK utama/master bila sheet DUK Peta Jabatan kosong
+  // atau IMPORTRANGE-nya menghasilkan "Tidak ada data valid".
+  var dukRows = [];
+  try {
+    dukRows = getDataRowsUpTo_(EMPLOYEES_LAST_COL);
+  } catch (_err) {
+    dukRows = [];
+  }
+
+  var curYm = getCurrentYearMonth_();
+  for (var j = 0; j < dukRows.length; j++) {
+    var dr = dukRows[j];
+    var dNama = toString_(dr[1]);
+    var dNip = toString_(dr[2]);
+    if (!isValidDukIdentity_(dNama, dNip)) continue;
+
+    var dAktifPerTahun = {};
+    for (var y = 0; y < AKTIF_YEARS.length; y++) {
+      var yearMonths = [];
+      for (var m = 0; m < 12; m++) {
+        var idx = AKTIF_COL_START + y * 12 + m;
+        if (idx < dr.length && isAktifChecked_(dr[idx])) {
+          yearMonths.push(m + 1);
+        }
+      }
+      if (yearMonths.length > 0) {
+        dAktifPerTahun[String(AKTIF_YEARS[y])] = yearMonths;
+      }
+    }
+
+    var dAktifInfo = getAktifInfo_(dr, curYm);
 
     list.push({
-      nama: nama,
-      nip: nip,
-      golongan: toString_(r[3]) || '',
-      jabatan: toString_(r[4]) || '',
-      kelasJabatan: '',
-      eselon: toString_(r[5]) || '',
-      status: (toString_(r[7]) || '').toUpperCase(),
-      satker: 'PPSDMPU',
-      bidangBagian: bidang,
-      statusAktifSaatIni: true,
-      aktifPerTahun: aktifPerTahun
+      nama: dNama,
+      nip: dNip,
+      golongan: toString_(dr[4]) || '',
+      jabatan: toString_(dr[8]) || '',
+      kelasJabatan: toString_(dr[9]) || '',
+      eselon: toString_(dr[10]) || '',
+      status: (toString_(dr[11]) || '').toUpperCase(),
+      satker: toString_(dr[12]) || 'PPSDMPU',
+      bidangBagian: normalizeBidangKode_(dr[13]),
+      statusAktifSaatIni: dAktifInfo.statusAktif,
+      aktifPerTahun: dAktifPerTahun
     });
   }
 
@@ -973,10 +1026,8 @@ function buildLeaveRecords_(rows) {
     var r = rows[i];
 
     var nip = toString_(r[2]);
-    if (!nip) continue;
-
     var nama = toString_(r[1]);
-    if (!nama) continue;
+    if (!isValidDukIdentity_(nama, nip)) continue;
 
     var unitKerja = toString_(r[13]);
 
@@ -1128,19 +1179,39 @@ function getPersuratan_() {
 
 // === Helper: Sheet Access ===
 
-/**
- * Baca data dari baris DATA_START_ROW hingga lastRow, dengan jumlah kolom
- * dibatasi hingga lastCol (1-indexed). Ini menghindari pembacaan seluruh
- * kolom spreadsheet yang tidak diperlukan.
- *
- * @param {number} lastCol - Kolom terakhir yang perlu dibaca (1-indexed).
- */
-function getDataRowsUpTo_(lastCol) {
-  var ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
+function isValidDukIdentity_(nama, nip) {
+  if (!nama || !nip) return false;
+  var invalidValues = {
+    'tidak ada data valid': true,
+    'loading...': true,
+    '#ref!': true,
+    '#n/a': true,
+    '#value!': true,
+    '#name?': true,
+    '#error!': true
+  };
+  var nLower = nama.toLowerCase();
+  var nipLower = nip.toLowerCase();
+  return !invalidValues[nLower] && !invalidValues[nipLower];
+}
+
+function hasValidDukRows_(rows) {
+  if (!rows || rows.length === 0) return false;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (isValidDukIdentity_(toString_(r[1]), toString_(r[2]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function readDukRowsFromSpreadsheet_(spreadsheetId, lastCol) {
+  var ss = SpreadsheetApp.openById(spreadsheetId);
   var sheet = ss.getSheetByName(SHEET_NAME);
 
   if (!sheet) {
-    throw new Error('Sheet tidak ditemukan.');
+    return null;
   }
 
   var lastRow = sheet.getLastRow();
@@ -1151,9 +1222,57 @@ function getDataRowsUpTo_(lastCol) {
   var numRows = lastRow - DATA_START_ROW + 1;
   // Batasi kolom: tidak lebih dari lastCol dan tidak lebih dari kolom yang ada
   var actualLastCol = Math.min(lastCol, sheet.getLastColumn());
-  var numCols = actualLastCol;
+  if (actualLastCol < 1) {
+    return [];
+  }
 
-  return sheet.getRange(DATA_START_ROW, 1, numRows, numCols).getValues();
+  return sheet.getRange(DATA_START_ROW, 1, numRows, actualLastCol).getValues();
+}
+
+/**
+ * Baca data dari baris DATA_START_ROW hingga lastRow, dengan jumlah kolom
+ * dibatasi hingga lastCol (1-indexed). Jika tab DUK pada SPREADSHEET_ID
+ * kosong/terhenti (misalnya IMPORTRANGE belum termaterialisasi), otomatis
+ * membaca langsung dari MASTER_DUK_SPREADSHEET_ID.
+ *
+ * @param {number} lastCol - Kolom terakhir yang perlu dibaca (1-indexed).
+ */
+function getDataRowsUpTo_(lastCol) {
+  var primaryRows = null;
+  var primaryErr = null;
+  try {
+    primaryRows = readDukRowsFromSpreadsheet_(SPREADSHEET_ID, lastCol);
+  } catch (err) {
+    primaryErr = err;
+  }
+
+  if (hasValidDukRows_(primaryRows)) {
+    return primaryRows;
+  }
+
+  if (MASTER_DUK_SPREADSHEET_ID && MASTER_DUK_SPREADSHEET_ID !== SPREADSHEET_ID) {
+    try {
+      var masterRows = readDukRowsFromSpreadsheet_(MASTER_DUK_SPREADSHEET_ID, lastCol);
+      if (hasValidDukRows_(masterRows)) {
+        return masterRows;
+      }
+      if (masterRows !== null && primaryRows === null) {
+        return masterRows;
+      }
+    } catch (_masterErr) {
+      // Fallback gagal — lanjut kembalikan hasil primary atau error awal
+    }
+  }
+
+  if (primaryErr) {
+    throw primaryErr;
+  }
+
+  if (primaryRows === null) {
+    throw new Error('Sheet tidak ditemukan.');
+  }
+
+  return primaryRows;
 }
 
 // === Helper: Konversi Nilai ===

@@ -7,7 +7,9 @@
  */
 
 import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Building2 } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 
 interface DataItem {
   label: string
@@ -102,22 +104,14 @@ export default function HorizontalBarChart({
   }
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
-            {description && (
-              <CardDescription className="mt-0.5 text-xs">{description}</CardDescription>
-            )}
-          </div>
-          {!isLoading && data.length > 0 && (
-            <span className="shrink-0 rounded-md bg-teal/10 px-2 py-1 text-[11px] font-semibold tabular-nums text-teal">
-              {data.length} unit
-            </span>
-          )}
-        </div>
-      </CardHeader>
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-teal/60">
+      <ChartCardHeader
+        icon={Building2}
+        tone="teal"
+        title={title}
+        description={description}
+        badge={!isLoading && data.length > 0 ? `${data.length} unit` : undefined}
+      />
       <CardContent className="flex flex-1 flex-col justify-center pt-2">
         {isLoading ? (
           <SkeletonRows count={4} />

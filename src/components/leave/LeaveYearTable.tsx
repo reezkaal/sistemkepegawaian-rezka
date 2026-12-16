@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { CalendarOff, ArrowUp, ArrowDown, ArrowUpDown, LayoutGrid, Table2 } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 import LeaveUsageDetails, { LeaveMonthChips, LeaveTypeChips } from '@/components/leave/LeaveUsageDetails'
 import type { LeaveTableRow, NamaSortDirection } from '@/hooks/useLeaveTable'
@@ -154,10 +155,7 @@ export default function LeaveYearTable({
           )}
 
           {!isLoading && !error && items.length === 0 && (
-            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-              <CalendarOff className="h-8 w-8" aria-hidden="true" />
-              <p className="text-sm">Data tidak ditemukan.</p>
-            </div>
+            <EmptyState icon={CalendarOff} title="Data tidak ditemukan." />
           )}
 
           {!isLoading && !error && items.length > 0 && (
@@ -277,11 +275,8 @@ export default function LeaveYearTable({
 
             {!isLoading && !error && items.length === 0 && (
               <tr>
-                <td colSpan={colSpan} className="px-4 py-10 text-center">
-                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <CalendarOff className="h-8 w-8" aria-hidden="true" />
-                    <p className="text-sm">Data tidak ditemukan.</p>
-                  </div>
+                <td colSpan={colSpan} className="p-0">
+                  <EmptyState icon={CalendarOff} title="Data tidak ditemukan." />
                 </td>
               </tr>
             )}

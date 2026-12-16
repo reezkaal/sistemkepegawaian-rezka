@@ -1,4 +1,5 @@
-import { Search, Filter, X } from 'lucide-react'
+import { Search } from 'lucide-react'
+import { FilterHeader } from '@/components/ui/filter-header'
 
 interface EmployeeFiltersProps {
   namaQuery: string
@@ -64,30 +65,7 @@ export default function EmployeeFilters({
   return (
     <div className="space-y-4">
       {/* Header bar compact persis Persuratan */}
-      <div className="flex items-center justify-between border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            Filter &amp; Pencarian
-          </span>
-          {activeCount > 0 && (
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {activeCount} aktif
-            </span>
-          )}
-        </div>
-
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-all hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-            <span>Reset Filter</span>
-          </button>
-        )}
-      </div>
+      <FilterHeader activeCount={activeCount} onReset={handleReset} />
 
       {/* Baris 1: 2 Kolom Pencarian (Cari Nama & Cari NIP) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -1,4 +1,5 @@
-import { Search, X, Filter } from 'lucide-react'
+import { Search } from 'lucide-react'
+import { FilterHeader } from '@/components/ui/filter-header'
 import type { PersuratanFilter } from '@/types/persuratan'
 
 interface Props {
@@ -41,30 +42,7 @@ export default function PersuratanFilters({
   return (
     <div className="space-y-4">
       {/* Baris judul filter ringkas dengan status aktif */}
-      <div className="flex items-center justify-between border-b border-border/60 pb-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            Filter &amp; Pencarian
-          </span>
-          {activeFilterCount > 0 && (
-            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-              {activeFilterCount} aktif
-            </span>
-          )}
-        </div>
-
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-all hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-            <span>Reset Filter</span>
-          </button>
-        )}
-      </div>
+      <FilterHeader activeCount={activeFilterCount} onReset={onReset} />
 
       {/* Grid 4 Kolom Simetris */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">

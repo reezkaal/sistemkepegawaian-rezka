@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './_lib/auth.js'
+import { resolveGasConfig } from './_lib/apiConfig.js'
 
 /**
  * GET /api/leave
@@ -24,10 +25,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  const gasUrl = process.env.GOOGLE_APPS_SCRIPT_URL
+  const { gasUrl } = await resolveGasConfig()
   if (!gasUrl) {
     // Log server-side saja, tidak bocor ke response
-    console.error('[api/leave] GOOGLE_APPS_SCRIPT_URL belum dikonfigurasi.')
+    console.error('[api/leave] URL Google Apps Script belum dikonfigurasi.')
     res.status(503).json({ error: 'Service tidak tersedia. Hubungi administrator.' })
     return
   }

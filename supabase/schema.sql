@@ -77,3 +77,18 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
+-- 7. Tabel Pengaturan Aplikasi Server-Side (Khusus API Backend / service_role)
+-- Menyimpan override konfigurasi seperti URL Google Apps Script (key: 'gas_url').
+-- Tidak diberi akses langsung ke anon/authenticated agar URL tetap aman di server.
+CREATE TABLE IF NOT EXISTS public.app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_by UUID REFERENCES auth.users ON DELETE SET NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.app_settings FROM anon, authenticated;
+GRANT ALL ON TABLE public.app_settings TO service_role;
+

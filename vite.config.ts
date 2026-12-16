@@ -28,18 +28,106 @@ export default defineConfig(({ mode }) => {
     name: 'dev-api-proxy',
     apply: 'serve',
     configureServer(server) {
-      if (!gasUrl) return
+      if (!gasUrl && !supabaseUrl) return
 
       const TIMEOUT_MS = 45_000
+      const GAS_EXEC_RE = /^\/macros\/(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec$/
+
+      function validateDevGasUrl(rawUrl: string): { ok: true; normalizedUrl: string } | { ok: false; error: string } {
+        const trimmed = rawUrl.trim()
+        if (!trimmed) return { ok: false, error: 'URL Google Apps Script wajib diisi.' }
+        let parsed: URL
+        try {
+          parsed = new URL(trimmed)
+        } catch {
+          return { ok: false, error: 'Format URL tidak valid.' }
+        }
+        if (parsed.protocol !== 'https:' || parsed.hostname !== 'script.google.com') {
+          return { ok: false, error: 'URL harus menggunakan domain resmi https://script.google.com.' }
+        }
+        if (!GAS_EXEC_RE.test(parsed.pathname)) {
+          return {
+            ok: false,
+            error: 'URL harus berupa link deployment Web App berakhiran /exec (contoh: https://script.google.com/macros/s/.../exec).',
+          }
+        }
+        return { ok: true, normalizedUrl: `https://script.google.com${parsed.pathname}` }
+      }
+
+      async function resolveDevGasConfig() {
+        const envFallback = gasUrl?.trim() || null
+        if (!supabaseUrl || !serviceRoleKey) {
+          return {
+            gasUrl: envFallback,
+            source: envFallback ? ('env' as const) : ('none' as const),
+            updatedAt: null as string | null,
+            envFallbackConfigured: Boolean(envFallback),
+            databaseStorageReady: false,
+          }
+        }
+        try {
+          const { createClient } = await import('@supabase/supabase-js')
+          const supaAdmin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
+          const { data, error } = await supaAdmin
+            .from('app_settings')
+            .select('value, updated_at')
+            .eq('key', 'gas_url')
+            .maybeSingle()
+          if (error) {
+            return {
+              gasUrl: envFallback,
+              source: envFallback ? ('env' as const) : ('none' as const),
+              updatedAt: null as string | null,
+              envFallbackConfigured: Boolean(envFallback),
+              databaseStorageReady: false,
+            }
+          }
+          if (data?.value) {
+            const checked = validateDevGasUrl(String(data.value))
+            if (checked.ok) {
+              return {
+                gasUrl: checked.normalizedUrl,
+                source: 'database' as const,
+                updatedAt: data.updated_at ? String(data.updated_at) : null,
+                envFallbackConfigured: Boolean(envFallback),
+                databaseStorageReady: true,
+              }
+            }
+          }
+          return {
+            gasUrl: envFallback,
+            source: envFallback ? ('env' as const) : ('none' as const),
+            updatedAt: null as string | null,
+            envFallbackConfigured: Boolean(envFallback),
+            databaseStorageReady: true,
+          }
+        } catch {
+          return {
+            gasUrl: envFallback,
+            source: envFallback ? ('env' as const) : ('none' as const),
+            updatedAt: null as string | null,
+            envFallbackConfigured: Boolean(envFallback),
+            databaseStorageReady: false,
+          }
+        }
+      }
 
       async function proxyToGas(resource: string): Promise<{ status: number; body: string }> {
+        const resolved = await resolveDevGasConfig()
+        if (!resolved.gasUrl) {
+          return {
+            status: 503,
+            body: JSON.stringify({ error: 'URL Google Apps Script belum dikonfigurasi.' }),
+          }
+        }
+
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
 
         try {
           // fetch() Node.js: redirect: 'follow' adalah default.
           // GAS 302 diselesaikan di sini — tidak diteruskan ke browser.
-          const upstream = await fetch(`${gasUrl}?resource=${resource}`, {
+          const upstream = await fetch(`${resolved.gasUrl}?resource=${resource}`, {
             signal: controller.signal,
           })
           clearTimeout(timeout)
@@ -71,9 +159,9 @@ export default defineConfig(({ mode }) => {
         }
       }
 
-      async function verifyDevCaller(authHeader: string | undefined): Promise<{ ok: true; role: string; nip: string | null } | { ok: false; status: number; body: string }> {
+      async function verifyDevCaller(authHeader: string | undefined): Promise<{ ok: true; userId: string; role: string; nip: string | null } | { ok: false; status: number; body: string }> {
         if (!supabaseUrl || !supabaseAnonKey) {
-          return { ok: true, role: 'superadmin', nip: null }
+          return { ok: true, userId: 'dev-superadmin', role: 'superadmin', nip: null }
         }
         if (!authHeader?.startsWith('Bearer ')) {
           return { ok: false, status: 401, body: JSON.stringify({ error: 'Token autentikasi tidak ditemukan.' }) }
@@ -92,7 +180,7 @@ export default defineConfig(({ mode }) => {
         if (!profile) {
           return { ok: false, status: 403, body: JSON.stringify({ error: 'Profil pengguna tidak ditemukan.' }) }
         }
-        return { ok: true, role: profile.role as string, nip: (profile.nip as string | null) ?? null }
+        return { ok: true, userId: user.id, role: profile.role as string, nip: (profile.nip as string | null) ?? null }
       }
 
       function handleDevEmployeeResource(resource: 'employees' | 'upt') {
@@ -473,6 +561,155 @@ export default defineConfig(({ mode }) => {
               res.statusCode = 200
               res.setHeader('Content-Type', 'application/json')
               res.end(JSON.stringify({ success: true }))
+              return
+            }
+
+            res.statusCode = 400
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: 'Aksi tidak valid.' }))
+          } catch (err) {
+            next(err)
+          }
+        })
+
+        // Dev proxy untuk /api/settings/api-config
+        server.middlewares.use('/api/settings/api-config', async (req, res, next) => {
+          try {
+            const auth = await verifyDevCaller(req.headers.authorization)
+            if (!auth.ok) {
+              res.statusCode = auth.status
+              res.setHeader('Content-Type', 'application/json')
+              res.end(auth.body)
+              return
+            }
+            if (auth.role !== 'superadmin') {
+              res.statusCode = 403
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Akses ditolak. Pengaturan API hanya tersedia untuk Superadmin.' }))
+              return
+            }
+
+            if (req.method === 'GET') {
+              const cfg = await resolveDevGasConfig()
+              res.statusCode = 200
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify(cfg))
+              return
+            }
+
+            if (req.method !== 'POST') {
+              res.statusCode = 405
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Method Not Allowed' }))
+              return
+            }
+
+            const chunks: Buffer[] = []
+            for await (const chunk of req) {
+              chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)
+            }
+            const body = JSON.parse(Buffer.concat(chunks).toString()) as { action?: string; gasUrl?: string }
+
+            if (body.action === 'test') {
+              const checked = validateDevGasUrl(String(body.gasUrl ?? ''))
+              if (!checked.ok) {
+                res.statusCode = 400
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: checked.error }))
+                return
+              }
+              const startedAt = Date.now()
+              const controller = new AbortController()
+              const timeout = setTimeout(() => controller.abort(), 25_000)
+              try {
+                const upstream = await fetch(`${checked.normalizedUrl}?resource=employees`, { signal: controller.signal })
+                clearTimeout(timeout)
+                if (!upstream.ok) {
+                  res.statusCode = 502
+                  res.setHeader('Content-Type', 'application/json')
+                  res.end(JSON.stringify({ error: `Google Apps Script mengembalikan HTTP ${upstream.status}.` }))
+                  return
+                }
+                const data: unknown = await upstream.json()
+                if (!Array.isArray(data)) {
+                  res.statusCode = 502
+                  res.setHeader('Content-Type', 'application/json')
+                  res.end(JSON.stringify({ error: 'Format respon tidak sesuai kontrak endpoint ?resource=employees.' }))
+                  return
+                }
+                res.statusCode = 200
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ ok: true, latencyMs: Date.now() - startedAt, sampleCount: data.length }))
+                return
+              } catch (err: unknown) {
+                clearTimeout(timeout)
+                const isAbort = err instanceof Error && err.name === 'AbortError'
+                res.statusCode = isAbort ? 504 : 502
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: isAbort ? 'Koneksi timeout setelah 25 detik.' : 'Gagal menghubungi Google Apps Script.' }))
+                return
+              }
+            }
+
+            if (!supabaseUrl || !serviceRoleKey) {
+              res.statusCode = 503
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'SUPABASE_SERVICE_ROLE_KEY belum diisi di file .env.' }))
+              return
+            }
+
+            const { createClient } = await import('@supabase/supabase-js')
+            const supaAdmin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
+
+            if (body.action === 'save') {
+              const checked = validateDevGasUrl(String(body.gasUrl ?? ''))
+              if (!checked.ok) {
+                res.statusCode = 400
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: checked.error }))
+                return
+              }
+              const now = new Date().toISOString()
+              const { error } = await supaAdmin.from('app_settings').upsert(
+                { key: 'gas_url', value: checked.normalizedUrl, updated_by: auth.userId, updated_at: now },
+                { onConflict: 'key' },
+              )
+              if (error) {
+                res.statusCode = 500
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Gagal menyimpan konfigurasi. Pastikan tabel app_settings sudah dibuat dari supabase/schema.sql.' }))
+                return
+              }
+              res.statusCode = 200
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({
+                gasUrl: checked.normalizedUrl,
+                source: 'database',
+                updatedAt: now,
+                envFallbackConfigured: Boolean(gasUrl?.trim()),
+                databaseStorageReady: true,
+              }))
+              return
+            }
+
+            if (body.action === 'reset') {
+              const { error } = await supaAdmin.from('app_settings').delete().eq('key', 'gas_url')
+              if (error) {
+                res.statusCode = 500
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Gagal mereset konfigurasi API.' }))
+                return
+              }
+              const envFallback = gasUrl?.trim() || null
+              res.statusCode = 200
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({
+                gasUrl: envFallback,
+                source: envFallback ? 'env' : 'none',
+                updatedAt: null,
+                envFallbackConfigured: Boolean(envFallback),
+                databaseStorageReady: true,
+              }))
               return
             }
 

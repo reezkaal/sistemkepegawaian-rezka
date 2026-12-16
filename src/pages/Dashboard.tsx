@@ -1,31 +1,12 @@
 /**
- * Dashboard SIMPEG PPSDMPU — Redesign Enterprise.
+ * Dashboard SIMPEG PPSDMPU.
  *
- * Semua angka diturunkan dari data aktual GAS/Spreadsheet.
- * Tidak ada mock data, tidak ada statusAktif, tidak ada pegawai sedang cuti hardcoded.
- *
- * 7 Zone layout:
- * Zone 1: Page header
- * Zone 2: KPI — Total / PNS / PPPK / Belum Terisi
- * Zone 3: Golongan — full-width vertical bar chart
- * Zone 4: Demografi — Usia + Gender
- * Zone 5: Status & Organisasi — Status + Satker + Bidang/Bagian
- * Zone 6: Pendidikan — full-width
- * Zone 7: Tools — Cari Pegawai & Sisa Cuti
- *
- * Palet warna chart:
- *   Navy/primary → identitas
- *   Amber        → Golongan
- *   Violet       → Usia
- *   Teal         → Organisasi (Satker, Bidang)
- *   Primary/biru  → Status PNS
- *   Success/green → Status PPPK
- *   Indigo       → Pendidikan
- *   Gray/muted   → Belum Terisi (semua chart)
+ * Seluruh angka diturunkan dari data aktual GAS/Spreadsheet.
+ * Urutan diprioritaskan untuk alur kerja harian admin:
+ * Hero ringkas -> KPI -> Pencarian Pegawai & Sisa Cuti -> Grafik distribusi.
  */
 
-import { Link } from 'react-router-dom'
-import { Users, ShieldCheck, Briefcase, Building2, CalendarDays, FileText, Network, Calendar, ArrowUpRight } from 'lucide-react'
+import { Users, ShieldCheck, Briefcase, Calendar } from 'lucide-react'
 import StatCard, { StatCardSkeleton } from '@/components/dashboard/StatCard'
 import EmployeeQuickSearch from '@/components/dashboard/EmployeeQuickSearch'
 import StatusKepegawaianChart from '@/components/dashboard/StatusKepegawaianChart'
@@ -61,17 +42,6 @@ function formatTodayWIB(): string {
   }).format(new Date())
 }
 
-function SectionHeading({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="border-l-2 border-primary/50 pl-3">
-      <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
-      {description && (
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      )}
-    </div>
-  )
-}
-
 export default function Dashboard() {
   const { user, role } = useAuth()
   const { summary, isLoading: summaryLoading, error } = useDashboardSummary()
@@ -82,20 +52,10 @@ export default function Dashboard() {
   const todayLabel = formatTodayWIB()
   const displayName = user?.displayName?.trim() || 'Pengguna'
 
-  // Data chart — dari service, tidak ada filter/limit di sini
   const golonganData = chartData?.golongan ?? []
   const satkerData = (chartData?.satker ?? []).map((d) => ({ label: d.satker, jumlah: d.jumlah }))
   const bidangData = (chartData?.bidang ?? []).map((d) => ({ label: d.bidang, jumlah: d.jumlah }))
 
-  // Satker & Bidang/Bagian berbagi SATU tinggi chart (berdasarkan kategori
-  // terbanyak di antara keduanya) supaya kedua card sejajar dalam satu row
-  // — bukan salah satu jadi lebih tinggi hanya karena kategorinya lebih
-  // banyak. Kategori yang lebih sedikit tetap memakai ruang yang sama
-  // secara efisien (bar sedikit lebih renggang), bukan card yang menciut.
-  // Dibatasi dengan MAX_ORG_CHART_HEIGHT supaya card Status Kepegawaian di
-  // row yang sama tidak ikut dipaksa sangat tinggi hanya karena salah satu
-  // dari Satker/Bidang punya banyak kategori — bar jadi sedikit lebih rapat
-  // (bukan card yang meninggi tanpa batas) saat kategori sangat banyak.
   const MAX_ORG_CHART_HEIGHT = 320
   const orgChartHeight = Math.min(
     Math.max(satkerData.length, bidangData.length, 3) * 34 + 40,
@@ -103,95 +63,86 @@ export default function Dashboard() {
   )
 
   return (
-    <div className="space-y-6">
-      {/* ── Zone 1: Hero — Personal Greeting + Glass Quick Bar ───── */}
+    <div className="space-y-4 sm:space-y-5">
+      {/* Hero ekspresif penuh warna — sambutan, tanggal hari ini, dan ilustrasi vektor PPSDMPU */}
       <section
-        aria-label="Sambutan dan akses cepat"
-        className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/85 bg-gradient-to-br from-primary/[0.07] via-transparent to-cyan/[0.06] p-5 shadow-card backdrop-blur-md dark:bg-card/70 dark:from-primary/[0.14] dark:to-violet/[0.10] sm:p-6"
+        aria-label="Sambutan"
+        className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-[#1D42B3] via-[#2A4EC1] to-[#5B3FD9] p-5 text-white shadow-popover dark:border-primary/40 dark:from-[#162F7A] dark:via-[#223B95] dark:to-[#432B9E] sm:px-7 sm:py-6"
       >
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        {/* Pendar cahaya lembut di sudut kanan atas & kiri bawah */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-cyan/30 blur-3xl"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-violet/35 blur-3xl"
+        />
+
+        {/* Ilustrasi vektor penerbangan / radar orbit PPSDMPU */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 380 150"
+          fill="none"
+          className="pointer-events-none absolute -right-4 top-0 h-full w-72 select-none opacity-95 sm:right-2 sm:w-88"
+        >
+          <defs>
+            <linearGradient id="heroArcGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+              <stop offset="60%" stopColor="#67E8F9" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.25" />
+            </linearGradient>
+          </defs>
+          <circle cx="282" cy="75" r="106" stroke="url(#heroArcGrad)" strokeWidth="1.25" strokeDasharray="5 6" />
+          <circle cx="282" cy="75" r="72" stroke="url(#heroArcGrad)" strokeWidth="1.4" />
+          <circle cx="282" cy="75" r="38" fill="#FFFFFF" fillOpacity="0.09" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="1.2" />
+          <path
+            d="M84 126C148 98 202 58 286 43"
+            stroke="url(#heroArcGrad)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx="164" cy="84" r="4" fill="#67E8F9" fillOpacity="0.85" />
+          <circle cx="226" cy="58" r="3" fill="#FFFFFF" fillOpacity="0.75" />
+          <path
+            d="M294 37L266 49L278 53L275 66L294 37Z"
+            fill="#FFFFFF"
+            fillOpacity="0.88"
+          />
+        </svg>
+
+        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-primary">
+            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
               {greeting}, {displayName}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Data Kepegawaian
+            </span>
+            <h1 className="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl">
+              Data Kepegawaian PPSDMPU
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              PPSDMPU - Pusat Pengembangan SDM Perhubungan Udara
+            <p className="mt-1 text-xs text-white/85 sm:text-sm">
+              Pusat Pengembangan Sumber Daya Manusia Perhubungan Udara
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2.5 lg:items-end">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>{todayLabel}</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/80 bg-background/65 p-1.5 shadow-sm backdrop-blur-md dark:bg-background/45">
-              {canAccessAdmin && (
-                <>
-                  <Link
-                    to="/pegawai"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                  >
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pegawai Pusat</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    to="/pegawai-upt"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                  >
-                    <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pegawai UPT</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </Link>
-                </>
-              )}
-              <Link
-                to="/cuti"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-              >
-                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Cuti</span>
-                <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-              </Link>
-              {canAccessAdmin && (
-                <>
-                  <Link
-                    to="/persuratan"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                  >
-                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Persuratan</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    to="/peta-jabatan"
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
-                  >
-                    <Network className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Peta Jabatan</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-70" aria-hidden="true" />
-                  </Link>
-                </>
-              )}
-            </div>
+          <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/25 bg-white/15 px-3.5 py-2 text-xs font-medium text-white shadow-sm backdrop-blur-sm">
+            <Calendar className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+            <span>{todayLabel}</span>
           </div>
         </div>
       </section>
 
-      {/* ── Error global ──────────────────────────────────────────── */}
+      {/* Error global */}
       {error && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3">
-          <p className="text-sm text-destructive" role="alert">{error}</p>
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
         </div>
       )}
 
-      {/* ── Zone 2: KPI Row — 3 cards ─────────────────────────────── */}
+      {/* KPI Utama — 3 kartu */}
       <section aria-label="Ringkasan kepegawaian">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           {summaryLoading || !summary ? (
             <>
               <StatCardSkeleton />
@@ -205,42 +156,41 @@ export default function Dashboard() {
                 value={summary.totalPegawai}
                 icon={Users}
                 tone="violet"
+                variant="bold"
               />
               <StatCard
                 label="PNS"
                 value={summary.totalPNS}
                 icon={ShieldCheck}
                 tone="primary"
+                variant="bold"
               />
               <StatCard
                 label="PPPK"
                 value={summary.totalPPPK}
                 icon={Briefcase}
                 tone="success"
+                variant="bold"
               />
             </>
           )}
         </div>
       </section>
 
-      {/* ── Zone 3: Golongan — full-width ─────────────────────────── */}
-      <section className="space-y-3" aria-label="Distribusi golongan">
-        <SectionHeading
-          title="Distribusi Golongan"
-          description="Jumlah pegawai per golongan dan pangkat"
-        />
-        <GolonganChart
-          data={golonganData}
-          isLoading={chartLoading}
-        />
+      {/* Alat Harian Utama: Pencarian Pegawai & Sisa Cuti langsung mudah dijangkau */}
+      {canAccessAdmin && (
+        <section aria-label="Pencarian cepat pegawai dan sisa cuti">
+          <EmployeeQuickSearch />
+        </section>
+      )}
+
+      {/* Distribusi Golongan */}
+      <section aria-label="Distribusi golongan pegawai">
+        <GolonganChart data={golonganData} isLoading={chartLoading} />
       </section>
 
-      {/* ── Zone 4: Demografi — Usia + Gender ────────────────────── */}
-      <section className="space-y-3" aria-label="Demografi pegawai">
-        <SectionHeading
-          title="Demografi"
-          description="Distribusi usia dan gender pegawai"
-        />
+      {/* Demografi: Usia + Gender */}
+      <section aria-label="Demografi pegawai">
         <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-5">
           <div className="h-full lg:col-span-3">
             <UsiaChart
@@ -260,12 +210,8 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* ── Zone 5: Status & Organisasi ───────────────────────────── */}
-      <section className="space-y-3" aria-label="Status dan unit kerja">
-        <SectionHeading
-          title="Status & Unit Kerja"
-          description="Status kepegawaian, satuan kerja, dan bidang/bagian"
-        />
+      {/* Status & Unit Kerja */}
+      <section aria-label="Status dan unit kerja">
         <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
           <div className="h-full lg:col-span-1">
             <StatusKepegawaianChart
@@ -296,29 +242,14 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* ── Zone 6: Pendidikan — full-width ───────────────────────── */}
-      <section className="space-y-3" aria-label="Pendidikan pegawai">
-        <SectionHeading
-          title="Pendidikan"
-          description="Tingkat pendidikan terakhir pegawai"
-        />
+      {/* Pendidikan */}
+      <section aria-label="Pendidikan pegawai">
         <PendidikanChart
           data={chartData?.pendidikan ?? []}
           isLoading={chartLoading}
           totalPegawai={chartData?.totalPegawai}
         />
       </section>
-
-      {/* ── Zone 7: Tools — Cari Pegawai & Sisa Cuti ─────────────── */}
-      {canAccessAdmin && (
-        <section className="space-y-3" aria-label="Pencarian cepat pegawai">
-          <SectionHeading
-            title="Pencarian Pegawai"
-            description="Cari nama atau NIP pegawai aktif PPSDMPU beserta sisa cuti N-1 dan N tahun berjalan"
-          />
-          <EmployeeQuickSearch />
-        </section>
-      )}
     </div>
   )
 }

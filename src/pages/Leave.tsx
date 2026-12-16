@@ -13,11 +13,21 @@
  */
 
 import { useState } from 'react'
-import { Info, RotateCw, AlertCircle, X } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Info,
+  RotateCw,
+  AlertCircle,
+  X,
+  Users,
+  CalendarDays,
+  CalendarCheck,
+  History,
+} from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { SummaryChip } from '@/components/ui/summary-chip'
+import Pagination from '@/components/ui/pagination'
 import LeaveYearFilters from '@/components/leave/LeaveYearFilters'
 import LeaveYearTable from '@/components/leave/LeaveYearTable'
-import LeavePagination from '@/components/leave/LeavePagination'
 import { useLeaveTable, TAHUN_OPTIONS } from '@/hooks/useLeaveTable'
 import { cn } from '@/lib/utils'
 
@@ -41,6 +51,7 @@ export default function Leave() {
     refetch,
     pageItems,
     totalResults,
+    summary,
     page,
     totalPages,
     setPage,
@@ -57,6 +68,12 @@ export default function Leave() {
         second: '2-digit',
       }).format(lastUpdated)
     : null
+
+  function handleResetFilters() {
+    setNamaQuery('')
+    setNipQuery('')
+    setTahunFilter(defaultTahun)
+  }
 
   return (
     <div className="space-y-4">
@@ -112,6 +129,44 @@ export default function Leave() {
         </div>
       )}
 
+      {/* Strip Ringkasan Cuti (seragam dengan menu lain) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+        <SummaryChip
+          icon={Users}
+          label="Pegawai Tercatat"
+          value={summary.pegawaiTercatat}
+          tone="violet"
+        />
+        <SummaryChip
+          icon={CalendarDays}
+          label={`Total Sisa ${tahunFilter} (N)`}
+          value={`${summary.totalN.toLocaleString('id-ID')} hr`}
+          tone="primary"
+        />
+        <SummaryChip
+          icon={History}
+          label={`Total Sisa ${tahunFilter - 1} (N-1)`}
+          value={`${summary.totalNMinus1.toLocaleString('id-ID')} hr`}
+          tone="cyan"
+        />
+        {summary.hasUsageDetails ? (
+          <SummaryChip
+            icon={CalendarCheck}
+            label="Pernah Ambil Cuti"
+            value={summary.pegawaiPakaiCuti}
+            tone="success"
+            hint={`Tahun ${tahunFilter}`}
+          />
+        ) : (
+          <SummaryChip
+            icon={CalendarCheck}
+            label={`Total ${tahunFilter - 2} (N-2)`}
+            value={`${summary.totalNMinus2.toLocaleString('id-ID')} hr`}
+            tone="amber"
+          />
+        )}
+      </div>
+
       {/* Catatan konteks data */}
       <div className="flex gap-2.5 rounded-xl border border-border/80 bg-primary-soft/40 p-3.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -121,17 +176,16 @@ export default function Leave() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Pencarian &amp; Filter</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 sm:p-5">
           <LeaveYearFilters
             namaQuery={namaQuery}
             onNamaQueryChange={setNamaQuery}
             nipQuery={nipQuery}
             onNipQueryChange={setNipQuery}
             tahunFilter={tahunFilter}
+            defaultTahun={defaultTahun}
             onTahunFilterChange={setTahunFilter}
+            onReset={handleResetFilters}
           />
         </CardContent>
       </Card>
@@ -145,7 +199,7 @@ export default function Leave() {
           namaSortDirection={namaSortDirection}
           onToggleNamaSort={onToggleNamaSort}
         />
-        <LeavePagination
+        <Pagination
           page={page}
           totalPages={totalPages}
           totalResults={totalResults}

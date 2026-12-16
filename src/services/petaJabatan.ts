@@ -233,8 +233,18 @@ export function resolvePetaJabatanView(
 
   // 2. Index lookup untuk Pemangku snapshot, Anjab, Proyeksi 5 Tahun, Usulan, Evaluasi
   const snapshotMap = new Map<string, PemangkuSnapshotItem>()
+  let hasAnySnapshotBezetting = false
   for (const s of dataset.pemangkuSnapshot) {
     snapshotMap.set(compositeJabatanKey(s.bidang, s.jabatan), s)
+    if (
+      s.bezettingPns > 0 ||
+      s.bezettingPppk > 0 ||
+      s.asnEksisting > 0 ||
+      s.pemangkuPns.length > 0 ||
+      s.pemangkuPppk.length > 0
+    ) {
+      hasAnySnapshotBezetting = true
+    }
   }
 
   const anjabMap = new Map<string, MonitoringAnjabItem>()
@@ -272,6 +282,11 @@ export function resolvePetaJabatanView(
     }
   }
   const isDukEmptyForSelectedPeriod = dukActiveForPeriod.length === 0
+  // Fallback ke DUK live bila sheet Pemangku kosong (mis. formula IMPORTRANGE tertahan)
+  const effectiveSource: BezettingSourceMode =
+    sourceMode === 'snapshot' && !hasAnySnapshotBezetting && !isDukEmptyForSelectedPeriod
+      ? 'duk'
+      : sourceMode
 
   // 4. Filter jabatan aktif pada tahun terpilih (`exist === true`)
   const activePositions = dataset.jabatanFormasi.filter(
@@ -353,7 +368,7 @@ export function resolvePetaJabatanView(
     let bezettingPns = 0
     let bezettingPppk = 0
 
-    if (sourceMode === 'duk') {
+    if (effectiveSource === 'duk') {
       const pnsMembers = dukMembers.filter((m) => isPnsStatus(m.status))
       const pppkMembers = dukMembers.filter((m) => isPppkStatus(m.status))
       // Jika ada pegawai aktif non-PNS/non-PPPK (mis. status kosong) tetap hitung terpisah bila perlu
@@ -463,7 +478,7 @@ export function resolvePetaJabatanView(
     dukActiveForPeriod.length > 0 ? dukActiveForPeriod : dataset.dukPegawai
 
   const effectiveUnmatched =
-    sourceMode === 'snapshot'
+    effectiveSource === 'snapshot'
       ? snapshotEmployees
           .filter((emp) => !mappedNameKeys.has(normalizeTextKey(emp.nama)))
           .map((emp) => ({
@@ -479,7 +494,7 @@ export function resolvePetaJabatanView(
   return {
     rows,
     summary,
-    activeSourceUsed: sourceMode,
+    activeSourceUsed: effectiveSource,
     isDukEmptyForSelectedPeriod,
     isOnlyPimpinanExistForYear,
     unmatchedDukEmployees: effectiveUnmatched,

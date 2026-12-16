@@ -12,6 +12,7 @@
  * chart Golongan yang sudah stabil.
  */
 
+import { GraduationCap } from 'lucide-react'
 import {
   BarChart,
   Bar,
@@ -23,7 +24,8 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import type { PendidikanStat } from '@/types/dashboard'
 
 interface Props {
@@ -140,20 +142,14 @@ export default function PendidikanChart({ data, isLoading, totalPegawai }: Props
   ]
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <CardTitle className="text-sm font-semibold">Distribusi Pendidikan</CardTitle>
-            <CardDescription className="mt-0.5 text-xs">
-              Jumlah pegawai per jenjang pendidikan ({terisi} dari {total} pegawai)
-            </CardDescription>
-          </div>
-          <span className="shrink-0 rounded-md bg-indigo/10 px-2 py-1 text-xs font-semibold text-indigo">
-            {data.length} kategori
-          </span>
-        </div>
-      </CardHeader>
+    <Card className="overflow-hidden border-t-2 border-t-indigo/60">
+      <ChartCardHeader
+        icon={GraduationCap}
+        tone="indigo"
+        title="Distribusi Pendidikan"
+        description={`Jumlah pegawai per jenjang pendidikan (${terisi} dari ${total} pegawai)`}
+        badge={`${data.length} kategori`}
+      />
       <CardContent className="pb-6">
         {isLoading ? (
           <SkeletonBars />

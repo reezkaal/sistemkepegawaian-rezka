@@ -11,8 +11,10 @@
  * sehingga label "Total" di tengah donut posisinya tepat.
  */
 
+import { UserCheck } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import type { StatusKepegawaianStat } from '@/types/dashboard'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -102,22 +104,14 @@ export default function StatusKepegawaianChart({ data, isLoading }: Props) {
   const total = data.reduce((s, d) => s + d.jumlah, 0)
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <CardTitle className="text-sm font-semibold">Status Kepegawaian</CardTitle>
-            <CardDescription className="mt-0.5 text-xs">
-              Jumlah pegawai per status kepegawaian
-            </CardDescription>
-          </div>
-          {!isLoading && data.length > 0 && (
-            <span className="shrink-0 rounded-md bg-success/10 px-2 py-1 text-[11px] font-semibold tabular-nums text-success">
-              {data.length} status
-            </span>
-          )}
-        </div>
-      </CardHeader>
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-success/60">
+      <ChartCardHeader
+        icon={UserCheck}
+        tone="success"
+        title="Status Kepegawaian"
+        description="Jumlah pegawai per status kepegawaian"
+        badge={!isLoading && data.length > 0 ? `${data.length} status` : undefined}
+      />
       <CardContent className="flex flex-1 flex-col justify-center">
         {isLoading ? (
           <ChartSkeleton />

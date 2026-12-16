@@ -8,8 +8,10 @@
  * pola StatusKepegawaianChart.
  */
 
+import { PieChart as PieChartIcon } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 import type { GenderStat } from '@/types/dashboard'
 
 const GENDER_COLORS: Record<string, string> = {
@@ -88,22 +90,14 @@ export default function GenderChart({ data, isLoading, totalPegawai }: Props) {
   const coveragePct = totalPegawai > 0 ? Math.round((terisi / totalPegawai) * 100) : 0
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <CardTitle className="text-sm font-semibold">Distribusi Gender</CardTitle>
-            <CardDescription className="mt-0.5 text-xs">
-              Jumlah pegawai per jenis kelamin ({terisi} dari {totalPegawai} pegawai)
-            </CardDescription>
-          </div>
-          {!isLoading && totalPegawai > 0 && (
-            <span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 text-[11px] font-semibold tabular-nums text-primary">
-              {coveragePct}% terisi
-            </span>
-          )}
-        </div>
-      </CardHeader>
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-pink/60">
+      <ChartCardHeader
+        icon={PieChartIcon}
+        tone="pink"
+        title="Distribusi Gender"
+        description={`Jumlah pegawai per jenis kelamin (${terisi} dari ${totalPegawai} pegawai)`}
+        badge={!isLoading && totalPegawai > 0 ? `${coveragePct}% terisi` : undefined}
+      />
       <CardContent className="flex flex-1 flex-col justify-center">
         {isLoading ? (
           <ChartSkeleton />

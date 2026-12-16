@@ -5,6 +5,7 @@
  * serta responsif penuh dari layar HP (320px) hingga desktop lebar.
  */
 
+import { useRef } from 'react'
 import { RotateCw, AlertCircle, X, Info } from 'lucide-react'
 import { usePetaJabatan } from '@/hooks/usePetaJabatan'
 import PetaJabatanSummaryCards from '@/components/peta-jabatan/PetaJabatanSummaryCards'
@@ -157,16 +158,58 @@ export default function PetaJabatan() {
     }
   }
 
+  function handleTabKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const idx = TAB_ITEMS.findIndex((t) => t.id === activeTab)
+    if (idx === -1) return
+    let nextIdx: number | null = null
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TAB_ITEMS.length
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TAB_ITEMS.length) % TAB_ITEMS.length
+    else if (e.key === 'Home') nextIdx = 0
+    else if (e.key === 'End') nextIdx = TAB_ITEMS.length - 1
+
+    if (nextIdx !== null) {
+      e.preventDefault()
+      const nextId = TAB_ITEMS[nextIdx].id
+      handleTabChange(nextId)
+      tabRefs.current[nextId]?.focus()
+    }
+  }
+
+  const tabRefs = useRef<Partial<Record<PetaJabatanTab, HTMLButtonElement | null>>>({})
+
   return (
     <div className="space-y-4">
-      {/* Page Header — selaras dengan halaman Pegawai, Cuti, dan Persuratan */}
+      {/* Page Header — info periode dipadatkan ke subjudul agar tabel langsung terlihat */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Peta Jabatan
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            Daftar jabatan aktif PPSDMPU, pemegang jabatan saat ini, kebutuhan pegawai baru, serta tim kerja unit.
+            {dataset ? (
+              tahun === dataset.currentYear ? (
+                <>
+                  Periode{' '}
+                  <span className="font-medium text-foreground">
+                    {bulanLabel} {dataset.currentYear}
+                  </span>
+                  {totalZeroAbkEmptyCount > 0
+                    ? ` · Termasuk ${totalZeroAbkEmptyCount} jabatan tanpa kuota ABK`
+                    : ''}
+                  {' · Read-only.'}
+                </>
+              ) : (
+                <>
+                  Perbandingan kebutuhan <span className="font-medium text-foreground">Tahun {tahun}</span> vs pemegang jabatan{' '}
+                  <span className="font-medium text-foreground">
+                    {bulanLabel} {dataset.currentYear}
+                  </span>
+                  {' · Read-only.'}
+                </>
+              )
+            ) : (
+              'Daftar jabatan aktif PPSDMPU, pemegang jabatan saat ini, kebutuhan pegawai baru, serta tim kerja unit.'
+            )}
           </p>
         </div>
 
@@ -254,44 +297,11 @@ export default function PetaJabatan() {
             onSelectTab={handleTabChange}
           />
 
-          <div className="flex gap-2.5 rounded-xl border border-border/80 bg-primary-soft/40 p-3.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {tahun === dataset.currentYear ? (
-                <>
-                  Data diambil dari spreadsheet Peta Jabatan periode{' '}
-                  <span className="font-medium text-foreground">
-                    {bulanLabel} {dataset.currentYear}
-                  </span>
-                  {totalZeroAbkEmptyCount > 0 && (
-                    <>
-                      {' '}
-                      (termasuk{' '}
-                      <span className="font-medium text-foreground">
-                        {totalZeroAbkEmptyCount} jabatan aktif tanpa kuota ABK
-                      </span>
-                      )
-                    </>
-                  )}
-                  . Halaman ini bersifat read-only.
-                </>
-              ) : (
-                <>
-                  Menampilkan perbandingan kebutuhan (ABK){' '}
-                  <span className="font-medium text-foreground">Tahun {tahun}</span> terhadap data pemegang jabatan saat ini (
-                  <span className="font-medium text-foreground">
-                    {bulanLabel} {dataset.currentYear}
-                  </span>
-                  ). Halaman ini bersifat read-only.
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* Navigasi Tab — membungkus rapi di layar HP/tablet/laptop kecil agar semua tab terlihat tanpa meluber */}
+          {/* Navigasi Tab — dukungan ArrowLeft/ArrowRight/Home/End + membungkus rapi di layar sempit */}
           <div
             role="tablist"
             aria-label="Bagian informasi Peta Jabatan"
+            onKeyDown={handleTabKeyDown}
             className="flex w-full flex-wrap gap-1 rounded-xl border border-border bg-background/70 p-1 md:inline-flex md:w-auto md:max-w-full md:rounded-lg md:p-0.5"
           >
             {TAB_ITEMS.map(({ id, label }) => {
@@ -300,9 +310,15 @@ export default function PetaJabatan() {
               return (
                 <button
                   key={id}
+                  id={`pj-tab-${id}`}
+                  ref={(el) => {
+                    tabRefs.current[id] = el
+                  }}
                   role="tab"
                   type="button"
                   aria-selected={isSelected}
+                  aria-controls={`pj-panel-${id}`}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleTabChange(id)}
                   className={cn(
                     'inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:flex-initial md:rounded-md',
@@ -327,71 +343,77 @@ export default function PetaJabatan() {
             })}
           </div>
 
-          {activeTab === 'aktif' && (
-            <PetaJabatanFormasiTab
-              rows={activeFilledRows}
-              zeroAbkEmptyRows={zeroAbkEmptyRows}
-              unmatchedDukEmployees={resolved.unmatchedDukEmployees}
-              employeeTusiMap={resolved.employeeTusiMap}
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              unitFilter={unitFilter}
-              onUnitFilterChange={setUnitFilter}
-              jenisFilter={jenisFilter}
-              onJenisFilterChange={setJenisFilter}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              unitOptions={unitOptions}
-              jenisOptions={jenisOptions}
-              tahun={tahun}
-              onTahunChange={setTahun}
-              availableYears={availableYears}
-              onResetFilters={resetFilters}
-              onSelectJabatan={setSelectedJabatan}
-              periodeLabel={periodeLabel}
-            />
-          )}
+          <div
+            role="tabpanel"
+            id={`pj-panel-${activeTab}`}
+            aria-labelledby={`pj-tab-${activeTab}`}
+          >
+            {activeTab === 'aktif' && (
+              <PetaJabatanFormasiTab
+                rows={activeFilledRows}
+                zeroAbkEmptyRows={zeroAbkEmptyRows}
+                unmatchedDukEmployees={resolved.unmatchedDukEmployees}
+                employeeTusiMap={resolved.employeeTusiMap}
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                unitFilter={unitFilter}
+                onUnitFilterChange={setUnitFilter}
+                jenisFilter={jenisFilter}
+                onJenisFilterChange={setJenisFilter}
+                statusFilter={statusFilter}
+                onStatusFilterChange={setStatusFilter}
+                unitOptions={unitOptions}
+                jenisOptions={jenisOptions}
+                tahun={tahun}
+                onTahunChange={setTahun}
+                availableYears={availableYears}
+                onResetFilters={resetFilters}
+                onSelectJabatan={setSelectedJabatan}
+                periodeLabel={periodeLabel}
+              />
+            )}
 
-          {activeTab === 'belum_terpenuhi' && (
-            <PetaJabatanBelumTerpenuhiTab
-              rows={unfulfilledRows}
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              unitFilter={unitFilter}
-              onUnitFilterChange={setUnitFilter}
-              jenisFilter={jenisFilter}
-              onJenisFilterChange={setJenisFilter}
-              statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
-              unitOptions={unitOptions}
-              jenisOptions={jenisOptions}
-              tahun={tahun}
-              onTahunChange={setTahun}
-              availableYears={availableYears}
-              onResetFilters={resetFilters}
-              onSelectJabatan={setSelectedJabatan}
-              periodeLabel={periodeLabel}
-            />
-          )}
+            {activeTab === 'belum_terpenuhi' && (
+              <PetaJabatanBelumTerpenuhiTab
+                rows={unfulfilledRows}
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                unitFilter={unitFilter}
+                onUnitFilterChange={setUnitFilter}
+                jenisFilter={jenisFilter}
+                onJenisFilterChange={setJenisFilter}
+                statusFilter={statusFilter}
+                onStatusFilterChange={setStatusFilter}
+                unitOptions={unitOptions}
+                jenisOptions={jenisOptions}
+                tahun={tahun}
+                onTahunChange={setTahun}
+                availableYears={availableYears}
+                onResetFilters={resetFilters}
+                onSelectJabatan={setSelectedJabatan}
+                periodeLabel={periodeLabel}
+              />
+            )}
 
-          {activeTab === 'proyeksi' && (
-            <PetaJabatanProyeksiTab
-              proyeksi5Tahun={dataset.proyeksi5Tahun}
-              usulanFormasi={dataset.usulanFormasi}
-              evaluasiFormasi={dataset.evaluasiFormasi}
-            />
-          )}
+            {activeTab === 'proyeksi' && (
+              <PetaJabatanProyeksiTab
+                proyeksi5Tahun={dataset.proyeksi5Tahun}
+                usulanFormasi={dataset.usulanFormasi}
+                evaluasiFormasi={dataset.evaluasiFormasi}
+              />
+            )}
 
-          {activeTab === 'tusi' && (
-            <PetaJabatanTusiTab
-              tusiTim={dataset.tusiTim}
-              employeeLinkMap={resolved.employeeLinkMap}
-            />
-          )}
+            {activeTab === 'tusi' && (
+              <PetaJabatanTusiTab
+                tusiTim={dataset.tusiTim}
+                employeeLinkMap={resolved.employeeLinkMap}
+              />
+            )}
 
-          {activeTab === 'anjab' && (
-            <PetaJabatanAnjabTab items={dataset.monitoringAnjab} />
-          )}
+            {activeTab === 'anjab' && (
+              <PetaJabatanAnjabTab items={dataset.monitoringAnjab} />
+            )}
+          </div>
 
           <PetaJabatanDetailDrawer
             item={selectedJabatan}

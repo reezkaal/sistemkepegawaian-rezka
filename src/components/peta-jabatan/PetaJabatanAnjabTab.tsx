@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { ClipboardList, Filter, Info, Search, X } from 'lucide-react'
+import { ClipboardList, Info, Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import EmployeePagination from '@/components/employee/EmployeePagination'
+import { EmptyState } from '@/components/ui/empty-state'
+import { FilterHeader } from '@/components/ui/filter-header'
+import Pagination from '@/components/ui/pagination'
 import { formatAnjabDiff, usePagedRows } from '@/components/peta-jabatan/petaJabatanUtils'
 import { formatUnitLabel, normalizeBidangKey } from '@/services/petaJabatan'
 import type { MonitoringAnjabItem } from '@/types/petaJabatan'
@@ -80,30 +82,7 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
       <Card>
         <CardContent className="p-4 sm:p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Filter &amp; Pencarian
-                </span>
-                {activeCount > 0 && (
-                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    {activeCount} aktif
-                  </span>
-                )}
-              </div>
-
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                  <span>Reset Filter</span>
-                </button>
-              )}
-            </div>
+            <FilterHeader activeCount={activeCount} onReset={handleReset} />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -160,10 +139,10 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
         {/* Mode Kartu untuk layar HP (< 768px) */}
         <div className="divide-y divide-border md:hidden">
           {pageItems.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-              <ClipboardList className="h-8 w-8" aria-hidden="true" />
-              <p className="text-sm">Tidak ada data beban kerja (Anjab) yang sesuai.</p>
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title="Tidak ada data beban kerja (Anjab) yang sesuai."
+            />
           ) : (
             pageItems.map((item, idx) => {
               const diff = formatAnjabDiff(item.selisih)
@@ -204,25 +183,25 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
         </div>
 
         {/* Mode Tabel untuk layar >= 768px */}
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+        <div className="hidden w-full overflow-x-auto md:block">
+          <table className="w-full min-w-[660px] border-collapse text-left text-sm lg:min-w-full">
             <thead>
-              <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="px-4 py-3">Unit Kerja</th>
-                <th scope="col" className="px-4 py-3">Jabatan</th>
-                <th scope="col" className="px-4 py-3 text-right">Pegawai Saat Ini</th>
-                <th scope="col" className="px-4 py-3 text-right">Beban Kerja (Anjab)</th>
-                <th scope="col" className="px-4 py-3 text-right">Status Beban</th>
+              <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th scope="col" className="py-3 pl-4 pr-2.5">Unit Kerja</th>
+                <th scope="col" className="px-2.5 py-3">Jabatan</th>
+                <th scope="col" className="px-2.5 py-3 text-right leading-tight">Pegawai Saat Ini</th>
+                <th scope="col" className="px-2.5 py-3 text-right leading-tight">Beban Kerja (Anjab)</th>
+                <th scope="col" className="py-3 pl-2.5 pr-4 text-right">Status Beban</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border tabular-nums">
               {pageItems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <ClipboardList className="h-8 w-8" aria-hidden="true" />
-                      <p className="text-sm">Tidak ada data beban kerja (Anjab) yang sesuai.</p>
-                    </div>
+                  <td colSpan={5} className="p-0">
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="Tidak ada data beban kerja (Anjab) yang sesuai."
+                    />
                   </td>
                 </tr>
               ) : (
@@ -233,16 +212,20 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
                       key={`${item.bidang}-${item.jabatan}-${idx}`}
                       className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
                     >
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <Badge tone="muted">{formatUnitLabel(item.bidang)}</Badge>
+                      <td className="whitespace-nowrap py-3 pl-4 pr-2.5">
+                        <Badge tone="muted" className="whitespace-nowrap">
+                          {formatUnitLabel(item.bidang)}
+                        </Badge>
                       </td>
-                      <td className="px-4 py-3 font-medium text-foreground">{item.jabatan}</td>
-                      <td className="px-4 py-3 text-right text-foreground">{item.bazeting}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-foreground">
+                      <td className="px-2.5 py-3 font-medium text-foreground">{item.jabatan}</td>
+                      <td className="px-2.5 py-3 text-right text-foreground">{item.bazeting}</td>
+                      <td className="px-2.5 py-3 text-right font-semibold text-foreground">
                         {item.anjab !== null ? item.anjab.toFixed(2) : item.anjabRaw ?? '-'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Badge tone={diff.tone}>{diff.label}</Badge>
+                      <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-right">
+                        <Badge tone={diff.tone} className="whitespace-nowrap">
+                          {diff.label}
+                        </Badge>
                       </td>
                     </tr>
                   )
@@ -252,7 +235,7 @@ export default function PetaJabatanAnjabTab({ items }: PetaJabatanAnjabTabProps)
           </table>
         </div>
 
-        <EmployeePagination
+        <Pagination
           page={page}
           totalPages={totalPages}
           totalResults={filtered.length}

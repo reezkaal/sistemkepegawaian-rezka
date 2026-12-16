@@ -21,10 +21,10 @@
 @layer base {
   :root {
     /* ── Light mode (eye-friendly soft slate, tanpa pure white silau) ── */
-    --background: 218 27% 92%;         /* #E5EBF3 */
+    --background: 219 44% 91%;         /* #DEE7F6 — kanvas biru lembut agar kartu putih menonjol */
     --foreground: 221 38% 14%;         /* #172033 */
 
-    --card: 210 33% 97%;               /* #F5F7FA — soft off-white, nyaman di mata */
+    --card: 210 60% 99%;               /* #FBFDFF — hampir putih, tegas di atas kanvas */
     --card-foreground: 221 38% 14%;
 
     --primary: 224 64% 46%;            /* #2A4EC1 */
@@ -39,8 +39,8 @@
     --violet-foreground: 0 0% 100%;
     --orange: 25 92% 50%;              /* #EA580C */
     --orange-foreground: 0 0% 100%;
-    --amber: 38 92% 45%;               /* #D97706 — chart Golongan */
-    --amber-foreground: 221 38% 14%;
+    --amber: 33 93% 31%;               /* #995805 — WCAG AA >= 4.6:1 di mode terang */
+    --amber-foreground: 0 0% 100%;
     --teal: 173 80% 34%;               /* #0F766E — chart Satker/Bidang */
     --teal-foreground: 0 0% 100%;
     --indigo: 239 80% 56%;             /* #4F46E5 — chart Pendidikan */
@@ -63,8 +63,8 @@
     --success: 160 80% 36%;            /* #059669 (emerald) */
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 90% 48%;             /* #D97706 (amber) */
-    --warning-foreground: 221 38% 14%;
+    --warning: 31 94% 30%;             /* #944E05 — WCAG AA >= 4.9:1 di kartu & badge terang */
+    --warning-foreground: 0 0% 100%;
 
     --border: 215 24% 83%;             /* lebih tegas agar card terpisah jelas */
     --input: 215 24% 82%;
@@ -140,6 +140,27 @@
     transition: background-color 200ms ease-soft, color 200ms ease-soft;
   }
 
+  /* Affordance kursor seragam untuk seluruh kontrol interaktif (WCAG / R-39) */
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
   /* Scrollbar tipis, konsisten dengan estetika "premium enterprise" di kedua tema */
   ::-webkit-scrollbar {
     width: 8px;
@@ -175,9 +196,10 @@
   .app-canvas {
     background-color: hsl(var(--background));
     background-image:
-      radial-gradient(ellipse 75% 50% at 12% -8%, hsl(var(--primary) / 0.08), transparent 65%),
-      radial-gradient(ellipse 55% 45% at 92% 8%, hsl(var(--cyan) / 0.06), transparent 60%),
-      linear-gradient(135deg, hsl(var(--primary) / 0.025) 0%, transparent 45%, hsl(var(--violet) / 0.025) 100%);
+      radial-gradient(ellipse 75% 52% at 10% -8%, hsl(var(--primary) / 0.20), transparent 65%),
+      radial-gradient(ellipse 58% 46% at 94% 6%, hsl(var(--cyan) / 0.16), transparent 62%),
+      radial-gradient(ellipse 60% 40% at 70% 108%, hsl(var(--violet) / 0.10), transparent 65%),
+      linear-gradient(135deg, hsl(var(--primary) / 0.04) 0%, transparent 45%, hsl(var(--violet) / 0.04) 100%);
   }
 
   .dark .app-canvas {
@@ -203,9 +225,9 @@
 
   .sidebar-surface {
     background-image:
-      radial-gradient(ellipse 100% 45% at 0% 0%, hsl(var(--primary) / 0.10), transparent 70%),
-      radial-gradient(ellipse 90% 45% at 100% 100%, hsl(var(--cyan) / 0.08), transparent 70%),
-      linear-gradient(180deg, hsl(var(--primary) / 0.03) 0%, transparent 40%, hsl(var(--primary) / 0.02) 100%);
+      radial-gradient(ellipse 100% 45% at 0% 0%, hsl(var(--primary) / 0.18), transparent 70%),
+      radial-gradient(ellipse 90% 45% at 100% 100%, hsl(var(--cyan) / 0.16), transparent 70%),
+      linear-gradient(180deg, hsl(var(--primary) / 0.05) 0%, transparent 40%, hsl(var(--primary) / 0.04) 100%);
   }
 
   .dark .sidebar-surface {

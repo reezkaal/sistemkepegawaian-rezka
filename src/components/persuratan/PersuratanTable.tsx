@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { FileText, Eye, ChevronLeft, ChevronRight, Inbox, Send, InboxIcon, LayoutGrid, Table2 } from 'lucide-react'
+import { FileText, Eye, Inbox, Send, InboxIcon, LayoutGrid, Table2 } from 'lucide-react'
 import type { NaskahItem } from '@/types/persuratan'
 import { formatTanggal, cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
+import Pagination from '@/components/ui/pagination'
 import PersuratanDetailModal from './PersuratanDetailModal'
 
 interface Props {
@@ -126,15 +128,11 @@ export default function PersuratanTable({
           )}
 
           {!isLoading && !error && items.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center text-muted-foreground">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-                <InboxIcon className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <p className="text-sm font-medium text-foreground">Tidak ada naskah ditemukan</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
-                Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih.
-              </p>
-            </div>
+            <EmptyState
+              icon={InboxIcon}
+              title="Tidak ada naskah ditemukan"
+              description="Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih."
+            />
           )}
 
           {!isLoading && !error && items.length > 0 && (
@@ -274,16 +272,13 @@ export default function PersuratanTable({
 
             {!isLoading && !error && items.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-12 text-center">
-                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-                      <InboxIcon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <p className="text-sm font-medium text-foreground">Tidak ada naskah ditemukan</p>
-                    <p className="text-xs text-muted-foreground max-w-sm">
-                      Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih.
-                    </p>
-                  </div>
+                <td colSpan={10} className="p-0">
+                  <EmptyState
+                    icon={InboxIcon}
+                    title="Tidak ada naskah ditemukan"
+                    description="Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih."
+                    className="py-12"
+                  />
                 </td>
               </tr>
             )}
@@ -398,45 +393,13 @@ export default function PersuratanTable({
       </div>
 
       {/* Pagination Bar */}
-      <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          Menampilkan{' '}
-          <span className="font-semibold text-foreground">
-            {totalResults === 0 ? 0 : startIndex + 1}
-          </span>
-          –
-          <span className="font-semibold text-foreground">
-            {Math.min(startIndex + items.length, totalResults)}
-          </span>{' '}
-          dari <span className="font-semibold text-foreground">{totalResults}</span> naskah
-        </p>
-
-        <div className="flex items-center gap-1.5 self-end sm:self-auto">
-          <button
-            type="button"
-            onClick={() => onPageChange(page - 1)}
-            disabled={page <= 1}
-            aria-label="Halaman sebelumnya"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-all hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <span className="px-2 text-xs font-medium text-muted-foreground">
-            Halaman <span className="font-semibold text-foreground">{page}</span> dari {totalPages}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => onPageChange(page + 1)}
-            disabled={page >= totalPages}
-            aria-label="Halaman berikutnya"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-all hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalResults={totalResults}
+        onPageChange={onPageChange}
+        unitLabel="naskah"
+      />
 
       {selectedItem && (
         <PersuratanDetailModal

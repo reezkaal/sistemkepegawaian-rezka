@@ -1,5 +1,6 @@
 import { CalendarOff } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
 import { formatPeriode } from '@/lib/utils'
 import type { LeaveHistoryEntry, StatusCuti } from '@/types/leave'
 
@@ -68,11 +69,8 @@ export default function LeaveTable({ items, isLoading, error }: LeaveTableProps)
 
           {!isLoading && !error && items.length === 0 && (
             <tr>
-              <td colSpan={COLUMN_COUNT} className="px-4 py-10 text-center">
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <CalendarOff className="h-8 w-8" aria-hidden="true" />
-                  <p className="text-sm">Data cuti tidak ditemukan.</p>
-                </div>
+              <td colSpan={COLUMN_COUNT} className="p-0">
+                <EmptyState icon={CalendarOff} title="Data cuti tidak ditemukan." />
               </td>
             </tr>
           )}

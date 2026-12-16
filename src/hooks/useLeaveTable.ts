@@ -37,6 +37,15 @@ export interface LeaveTableRow {
   bulanCutiDipakai?: LeaveMonthUsage[]
 }
 
+export interface LeaveSummaryStats {
+  pegawaiTercatat: number
+  totalN: number
+  totalNMinus1: number
+  totalNMinus2: number
+  pegawaiPakaiCuti: number
+  hasUsageDetails: boolean
+}
+
 interface UseLeaveTableResult {
   isLoading: boolean
   error: string | null
@@ -46,6 +55,7 @@ interface UseLeaveTableResult {
   refetch: () => Promise<void>
   pageItems: LeaveTableRow[]
   totalResults: number
+  summary: LeaveSummaryStats
   page: number
   totalPages: number
   setPage: (page: number) => void
@@ -182,6 +192,41 @@ export function useLeaveTable(
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
 
+  const summary = useMemo<LeaveSummaryStats>(() => {
+    let pegawaiTercatat = 0
+    let totalN = 0
+    let totalNMinus1 = 0
+    let totalNMinus2 = 0
+    let pegawaiPakaiCuti = 0
+    let hasUsageDetails = false
+
+    for (const r of allRecords) {
+      const row = recordToRow(r, tahunFilter)
+      const hasAny =
+        row.nMinus2 !== undefined || row.nMinus1 !== undefined || row.n !== undefined
+      if (hasAny) pegawaiTercatat++
+      if (typeof row.n === 'number') totalN += row.n
+      if (typeof row.nMinus1 === 'number') totalNMinus1 += row.nMinus1
+      if (typeof row.nMinus2 === 'number') totalNMinus2 += row.nMinus2
+
+      if (row.jenisCutiDipakai !== undefined || row.bulanCutiDipakai !== undefined) {
+        hasUsageDetails = true
+      }
+      if ((row.jenisCutiDipakai?.length ?? 0) > 0 || (row.bulanCutiDipakai?.length ?? 0) > 0) {
+        pegawaiPakaiCuti++
+      }
+    }
+
+    return {
+      pegawaiTercatat,
+      totalN,
+      totalNMinus1,
+      totalNMinus2,
+      pegawaiPakaiCuti,
+      hasUsageDetails,
+    }
+  }, [allRecords, tahunFilter])
+
   const pageItems = useMemo(() => {
     const start = (safePage - 1) * PAGE_SIZE
     return sorted.slice(start, start + PAGE_SIZE)
@@ -196,6 +241,7 @@ export function useLeaveTable(
     refetch,
     pageItems,
     totalResults: filtered.length,
+    summary,
     page: safePage,
     totalPages,
     setPage,

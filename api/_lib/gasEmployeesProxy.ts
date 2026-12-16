@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './auth.js'
+import { resolveGasConfig } from './apiConfig.js'
 
 const TIMEOUT_MS = 60_000
 
@@ -24,9 +25,9 @@ export async function handleGasEmployeesProxy(
     return
   }
 
-  const gasUrl = process.env.GOOGLE_APPS_SCRIPT_URL
+  const { gasUrl } = await resolveGasConfig()
   if (!gasUrl) {
-    console.error(`[api/${resource}] GOOGLE_APPS_SCRIPT_URL belum dikonfigurasi.`)
+    console.error(`[api/${resource}] URL Google Apps Script belum dikonfigurasi.`)
     res.status(503).json({ error: 'Service tidak tersedia. Hubungi administrator.' })
     return
   }

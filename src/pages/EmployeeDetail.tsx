@@ -69,6 +69,13 @@ function statusKepegawaianTone(status: string): 'secondary' | 'success' | 'warni
   return 'warning'
 }
 
+function getInitials(nama: string): string {
+  const parts = nama.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
 // ─── Loading skeleton ─────────────────────────────────────────────────────────
 
 function LoadingSkeleton() {
@@ -149,23 +156,39 @@ export default function EmployeeDetail() {
     <div className="space-y-4">
       <BackButton />
 
-      {/* ── 1. Header / Profil Pegawai ─────────────────────────────── */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:gap-4">
+      {/* ── 1. Header / Profil Pegawai (M3 Expressive Tonal Banner) ── */}
+      <Card className="relative overflow-hidden rounded-2xl border-primary/25 bg-gradient-to-br from-primary/[0.14] via-primary/[0.06] to-violet/[0.08] dark:border-primary/35 dark:from-primary/[0.24] dark:via-primary/[0.12] dark:to-card">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 280 120"
+          fill="none"
+          className="pointer-events-none absolute -right-4 -top-2 h-full w-64 select-none text-primary/[0.14] dark:text-primary/[0.20]"
+        >
+          <circle cx="220" cy="60" r="82" stroke="currentColor" strokeWidth="1.25" strokeDasharray="4 5" />
+          <circle cx="220" cy="60" r="52" stroke="currentColor" strokeWidth="1.25" />
+          <path d="M90 100C140 78 178 46 236 34" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+
+        <CardHeader className="relative z-10 flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:gap-4">
           <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 ring-1 ring-primary/20">
-              <User className="h-6 w-6 text-primary" aria-hidden="true" />
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-sm font-bold text-primary-foreground shadow-sm ring-2 ring-primary/25 sm:h-14 sm:w-14 sm:text-base"
+              aria-hidden="true"
+            >
+              {getInitials(employee.nama)}
             </div>
             <div className="min-w-0 flex-1">
-              <CardTitle className="leading-snug">{namaLengkap}</CardTitle>
-              <p className="mt-1 text-sm tabular-nums text-muted-foreground">NIP: {employee.nip}</p>
+              <CardTitle className="text-lg leading-snug sm:text-xl">{namaLengkap}</CardTitle>
+              <p className="mt-1 text-sm font-medium tabular-nums text-foreground/75">
+                NIP: {employee.nip}
+              </p>
               {employee.jabatan && (
-                <p className="mt-0.5 text-sm text-muted-foreground">{employee.jabatan}</p>
+                <p className="mt-0.5 text-sm text-foreground/75">{employee.jabatan}</p>
               )}
               {typeof employee.aktifBulanCount === 'number' && (
-                <p className="mt-1.5 text-xs text-muted-foreground">
+                <p className="mt-1.5 text-xs text-foreground/70">
                   Masa Aktif Kantor:{' '}
-                  <span className="font-medium text-foreground">
+                  <span className="font-semibold text-foreground">
                     {employee.aktifBulanCount > 0 &&
                     (employee.aktifPeriode || (employee.aktifMulai && employee.aktifSampai))
                       ? `${employee.aktifBulanCount} bulan (${employee.aktifPeriode ?? `${employee.aktifMulai} – ${employee.aktifSampai}`})`
@@ -176,10 +199,10 @@ export default function EmployeeDetail() {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Badge tone={employee.statusAktif ? 'success' : 'muted'}>
+            <Badge tone={employee.statusAktif ? 'success' : 'muted'} className="shadow-sm">
               {employee.statusAktif ? 'Aktif' : 'Tidak Aktif'}
             </Badge>
-            <Badge tone={statusKepegawaianTone(employee.statusKepegawaian)}>
+            <Badge tone={statusKepegawaianTone(employee.statusKepegawaian)} className="shadow-sm">
               {employee.statusKepegawaian && employee.statusKepegawaian !== '-'
                 ? employee.statusKepegawaian
                 : 'OS'}

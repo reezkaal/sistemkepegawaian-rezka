@@ -1,9 +1,14 @@
-import { useEffect, useRef } from 'react'
-import type React from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, X } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatAnjabDiff } from '@/components/peta-jabatan/petaJabatanUtils'
 import { cn } from '@/lib/utils'
 import { formatShortJenisJabatan, normalizeTextKey } from '@/services/petaJabatan'
@@ -91,36 +96,9 @@ export default function PetaJabatanDetailDrawer({
   periodeLabel,
   onClose,
 }: Props) {
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null)
-
-  useEffect(() => {
-    if (!item) return
-
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeBtnRef.current?.focus()
-
-    function onWindowKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', onWindowKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', onWindowKeyDown)
-    }
-  }, [item, onClose])
-
   if (!item) return null
 
   const badge = statusBadgeInfo(item.statusFormasi)
-
-  function handleBackdropClick(e: React.MouseEvent<HTMLDivElement>) {
-    if (e.target === e.currentTarget) onClose()
-  }
 
   const p5 = item.proyeksi5Tahun
   const totalPensiun5Th = p5
@@ -134,44 +112,27 @@ export default function PetaJabatanDetailDrawer({
   const anjabDiff = item.anjabInfo ? formatAnjabDiff(item.anjabInfo.selisih) : null
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Detail jabatan ${item.jabatan}`}
-      className="fixed inset-0 z-50 flex justify-end bg-black/50"
-      onClick={handleBackdropClick}
-    >
-      <div className="flex h-dvh w-full max-w-xl flex-col border-l border-border bg-card shadow-xl">
-        {/* Header Drawer */}
-        <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="secondary">{item.unitKerja}</Badge>
-              <Badge tone="muted">{formatShortJenisJabatan(item.jenisJabatan)}</Badge>
-              {item.kelasJabatan !== null && (
-                <Badge tone="muted">Kelas {item.kelasJabatan}</Badge>
-              )}
-              <Badge tone={badge.tone}>{badge.label}</Badge>
-            </div>
-            <h2 className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
-              {item.jabatan}
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Periode pemetaan: {periodeLabel}
-            </p>
+    <Dialog open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[88vh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        {/* Header Modal */}
+        <DialogHeader className="border-b border-border px-4 py-3.5 pr-12 sm:px-6 sm:py-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="secondary">{item.unitKerja}</Badge>
+            <Badge tone="muted">{formatShortJenisJabatan(item.jenisJabatan)}</Badge>
+            {item.kelasJabatan !== null && (
+              <Badge tone="muted">Kelas {item.kelasJabatan}</Badge>
+            )}
+            <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup panel detail jabatan"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+          <DialogTitle className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:text-lg">
+            {item.jabatan}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Periode pemetaan: {periodeLabel}
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Body Drawer */}
+        {/* Body Modal */}
         <div className="flex-1 divide-y divide-border overflow-y-auto px-4 sm:px-6">
           {/* Kebutuhan & Pengisian PNS vs PPPK */}
           <section aria-label="Kebutuhan dan pengisian pegawai" className="py-4 sm:py-5">
@@ -421,7 +382,7 @@ export default function PetaJabatanDetailDrawer({
             Tutup
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -10,6 +10,7 @@ import Leave from '@/pages/Leave'
 import Persuratan from '@/pages/Persuratan'
 import PetaJabatan from '@/pages/PetaJabatan'
 import UserManagement from '@/pages/UserManagement'
+import ApiSettings from '@/pages/ApiSettings'
 
 export default function App() {
   return (
@@ -33,6 +34,11 @@ export default function App() {
                 <Route path="/persuratan" element={<Persuratan />} />
                 <Route path="/peta-jabatan" element={<PetaJabatan />} />
                 <Route path="/kelola-pengguna" element={<UserManagement />} />
+              </Route>
+
+              {/* Rute Khusus Superadmin */}
+              <Route element={<ProtectedRoute allowedRoles={['superadmin']} />}>
+                <Route path="/pengaturan-api" element={<ApiSettings />} />
               </Route>
             </Route>
           </Route>

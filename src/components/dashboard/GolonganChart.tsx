@@ -20,7 +20,9 @@ import {
   Cell,
   CartesianGrid,
 } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Award } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
 
 interface GolonganItem {
   golongan: string
@@ -152,20 +154,14 @@ export default function GolonganChart({ data, isLoading }: Props) {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <CardTitle className="text-sm font-semibold">Distribusi Golongan</CardTitle>
-            <CardDescription className="mt-0.5 text-xs">
-              Jumlah pegawai per kategori golongan ({terisi} dari {total} pegawai)
-            </CardDescription>
-          </div>
-          <span className="shrink-0 rounded-md bg-amber/10 px-2 py-1 text-xs font-semibold text-amber">
-            {data.length} kategori
-          </span>
-        </div>
-      </CardHeader>
+    <Card className="overflow-hidden border-t-2 border-t-amber/60">
+      <ChartCardHeader
+        icon={Award}
+        tone="amber"
+        title="Distribusi Golongan"
+        description={`Jumlah pegawai per kategori golongan (${terisi} dari ${total} pegawai)`}
+        badge={`${data.length} kategori`}
+      />
       <CardContent className="pb-6">
         {isLoading ? (
           <SkeletonBars />

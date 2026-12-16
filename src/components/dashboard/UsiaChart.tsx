@@ -8,9 +8,11 @@
  * Bar horizontal, coverage ringkas, label tidak terpotong.
  * Tooltip hover: nama kelompok, jumlah, persentase — konsisten dgn Satker.
  */
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import type { UsiaStat } from "@/types/dashboard";
+import { useState } from 'react'
+import { Clock } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { ChartCardHeader } from '@/components/dashboard/ChartCardHeader'
+import type { UsiaStat } from '@/types/dashboard'
 
 interface Props {
   data: UsiaStat[]
@@ -85,13 +87,14 @@ export default function UsiaChart({ data, isLoading, dataValid, totalPegawai }: 
   }
 
   return (
-    <Card className="flex h-full flex-col">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold">Distribusi Usia</CardTitle>
-        <CardDescription className="text-xs">
-          Data tanggal lahir tersedia: {dataValid}/{totalPegawai} pegawai ({coveragePct}%)
-        </CardDescription>
-      </CardHeader>
+    <Card className="flex h-full flex-col overflow-hidden border-t-2 border-t-violet/60">
+      <ChartCardHeader
+        icon={Clock}
+        tone="violet"
+        title="Distribusi Usia"
+        description={`Data tanggal lahir tersedia: ${dataValid}/${totalPegawai} pegawai (${coveragePct}%)`}
+        badge={!isLoading && totalPegawai > 0 ? `${coveragePct}% valid` : undefined}
+      />
       <CardContent className="flex flex-1 flex-col justify-center">
         {isLoading ? (
           <Skeleton />

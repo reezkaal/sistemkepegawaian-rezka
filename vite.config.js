@@ -71,25 +71,128 @@ export default defineConfig(function (_a) {
         apply: 'serve',
         configureServer: function (server) {
             var _this = this;
-            if (!gasUrl)
+            if (!gasUrl && !supabaseUrl)
                 return;
             var TIMEOUT_MS = 45000;
+            var GAS_EXEC_RE = /^\/macros\/(?:u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec$/;
+            function validateDevGasUrl(rawUrl) {
+                var trimmed = rawUrl.trim();
+                if (!trimmed)
+                    return { ok: false, error: 'URL Google Apps Script wajib diisi.' };
+                var parsed;
+                try {
+                    parsed = new URL(trimmed);
+                }
+                catch (_a) {
+                    return { ok: false, error: 'Format URL tidak valid.' };
+                }
+                if (parsed.protocol !== 'https:' || parsed.hostname !== 'script.google.com') {
+                    return { ok: false, error: 'URL harus menggunakan domain resmi https://script.google.com.' };
+                }
+                if (!GAS_EXEC_RE.test(parsed.pathname)) {
+                    return {
+                        ok: false,
+                        error: 'URL harus berupa link deployment Web App berakhiran /exec (contoh: https://script.google.com/macros/s/.../exec).',
+                    };
+                }
+                return { ok: true, normalizedUrl: "https://script.google.com".concat(parsed.pathname) };
+            }
+            function resolveDevGasConfig() {
+                return __awaiter(this, void 0, void 0, function () {
+                    var envFallback, createClient, supaAdmin, _a, data, error, checked, _b;
+                    return __generator(this, function (_c) {
+                        switch (_c.label) {
+                            case 0:
+                                envFallback = (gasUrl === null || gasUrl === void 0 ? void 0 : gasUrl.trim()) || null;
+                                if (!supabaseUrl || !serviceRoleKey) {
+                                    return [2 /*return*/, {
+                                            gasUrl: envFallback,
+                                            source: envFallback ? 'env' : 'none',
+                                            updatedAt: null,
+                                            envFallbackConfigured: Boolean(envFallback),
+                                            databaseStorageReady: false,
+                                        }];
+                                }
+                                _c.label = 1;
+                            case 1:
+                                _c.trys.push([1, 4, , 5]);
+                                return [4 /*yield*/, import('@supabase/supabase-js')];
+                            case 2:
+                                createClient = (_c.sent()).createClient;
+                                supaAdmin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+                                return [4 /*yield*/, supaAdmin
+                                        .from('app_settings')
+                                        .select('value, updated_at')
+                                        .eq('key', 'gas_url')
+                                        .maybeSingle()];
+                            case 3:
+                                _a = _c.sent(), data = _a.data, error = _a.error;
+                                if (error) {
+                                    return [2 /*return*/, {
+                                            gasUrl: envFallback,
+                                            source: envFallback ? 'env' : 'none',
+                                            updatedAt: null,
+                                            envFallbackConfigured: Boolean(envFallback),
+                                            databaseStorageReady: false,
+                                        }];
+                                }
+                                if (data === null || data === void 0 ? void 0 : data.value) {
+                                    checked = validateDevGasUrl(String(data.value));
+                                    if (checked.ok) {
+                                        return [2 /*return*/, {
+                                                gasUrl: checked.normalizedUrl,
+                                                source: 'database',
+                                                updatedAt: data.updated_at ? String(data.updated_at) : null,
+                                                envFallbackConfigured: Boolean(envFallback),
+                                                databaseStorageReady: true,
+                                            }];
+                                    }
+                                }
+                                return [2 /*return*/, {
+                                        gasUrl: envFallback,
+                                        source: envFallback ? 'env' : 'none',
+                                        updatedAt: null,
+                                        envFallbackConfigured: Boolean(envFallback),
+                                        databaseStorageReady: true,
+                                    }];
+                            case 4:
+                                _b = _c.sent();
+                                return [2 /*return*/, {
+                                        gasUrl: envFallback,
+                                        source: envFallback ? 'env' : 'none',
+                                        updatedAt: null,
+                                        envFallbackConfigured: Boolean(envFallback),
+                                        databaseStorageReady: false,
+                                    }];
+                            case 5: return [2 /*return*/];
+                        }
+                    });
+                });
+            }
             function proxyToGas(resource) {
                 return __awaiter(this, void 0, void 0, function () {
-                    var controller, timeout, upstream, data, err_1, isAbort;
+                    var resolved, controller, timeout, upstream, data, err_1, isAbort;
                     var _a;
                     return __generator(this, function (_b) {
                         switch (_b.label) {
-                            case 0:
+                            case 0: return [4 /*yield*/, resolveDevGasConfig()];
+                            case 1:
+                                resolved = _b.sent();
+                                if (!resolved.gasUrl) {
+                                    return [2 /*return*/, {
+                                            status: 503,
+                                            body: JSON.stringify({ error: 'URL Google Apps Script belum dikonfigurasi.' }),
+                                        }];
+                                }
                                 controller = new AbortController();
                                 timeout = setTimeout(function () { return controller.abort(); }, TIMEOUT_MS);
-                                _b.label = 1;
-                            case 1:
-                                _b.trys.push([1, 4, , 5]);
-                                return [4 /*yield*/, fetch("".concat(gasUrl, "?resource=").concat(resource), {
+                                _b.label = 2;
+                            case 2:
+                                _b.trys.push([2, 5, , 6]);
+                                return [4 /*yield*/, fetch("".concat(resolved.gasUrl, "?resource=").concat(resource), {
                                         signal: controller.signal,
                                     })];
-                            case 2:
+                            case 3:
                                 upstream = _b.sent();
                                 clearTimeout(timeout);
                                 if (!upstream.ok) {
@@ -99,7 +202,7 @@ export default defineConfig(function (_a) {
                                         }];
                                 }
                                 return [4 /*yield*/, upstream.json()];
-                            case 3:
+                            case 4:
                                 data = _b.sent();
                                 if (data && typeof data === 'object' && !Array.isArray(data) && 'error' in data) {
                                     return [2 /*return*/, {
@@ -110,7 +213,7 @@ export default defineConfig(function (_a) {
                                         }];
                                 }
                                 return [2 /*return*/, { status: 200, body: JSON.stringify(data) }];
-                            case 4:
+                            case 5:
                                 err_1 = _b.sent();
                                 clearTimeout(timeout);
                                 isAbort = err_1 instanceof Error && err_1.name === 'AbortError';
@@ -118,7 +221,7 @@ export default defineConfig(function (_a) {
                                         status: isAbort ? 504 : 502,
                                         body: JSON.stringify({ error: isAbort ? 'Upstream timeout' : 'Proxy error' }),
                                     }];
-                            case 5: return [2 /*return*/];
+                            case 6: return [2 /*return*/];
                         }
                     });
                 });
@@ -131,7 +234,7 @@ export default defineConfig(function (_a) {
                         switch (_c.label) {
                             case 0:
                                 if (!supabaseUrl || !supabaseAnonKey) {
-                                    return [2 /*return*/, { ok: true, role: 'superadmin', nip: null }];
+                                    return [2 /*return*/, { ok: true, userId: 'dev-superadmin', role: 'superadmin', nip: null }];
                                 }
                                 if (!(authHeader === null || authHeader === void 0 ? void 0 : authHeader.startsWith('Bearer '))) {
                                     return [2 /*return*/, { ok: false, status: 401, body: JSON.stringify({ error: 'Token autentikasi tidak ditemukan.' }) }];
@@ -156,7 +259,7 @@ export default defineConfig(function (_a) {
                                 if (!profile) {
                                     return [2 /*return*/, { ok: false, status: 403, body: JSON.stringify({ error: 'Profil pengguna tidak ditemukan.' }) }];
                                 }
-                                return [2 /*return*/, { ok: true, role: profile.role, nip: (_b = profile.nip) !== null && _b !== void 0 ? _b : null }];
+                                return [2 /*return*/, { ok: true, userId: user.id, role: profile.role, nip: (_b = profile.nip) !== null && _b !== void 0 ? _b : null }];
                         }
                     });
                 });
@@ -648,6 +751,201 @@ export default defineConfig(function (_a) {
                             next(err_3);
                             return [3 /*break*/, 26];
                         case 26: return [2 /*return*/];
+                    }
+                });
+            }); });
+            // Dev proxy untuk /api/settings/api-config
+            server.middlewares.use('/api/settings/api-config', function (req, res, next) { return __awaiter(_this, void 0, void 0, function () {
+                var auth, cfg, chunks, chunk, e_3_1, body, checked, startedAt, controller_1, timeout, upstream, data, err_4, isAbort, createClient, supaAdmin, checked, now, error, error, envFallback, err_5;
+                var _a, req_3, req_3_1;
+                var _b, e_3, _c, _d;
+                var _e, _f;
+                return __generator(this, function (_g) {
+                    switch (_g.label) {
+                        case 0:
+                            _g.trys.push([0, 26, , 27]);
+                            return [4 /*yield*/, verifyDevCaller(req.headers.authorization)];
+                        case 1:
+                            auth = _g.sent();
+                            if (!auth.ok) {
+                                res.statusCode = auth.status;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(auth.body);
+                                return [2 /*return*/];
+                            }
+                            if (auth.role !== 'superadmin') {
+                                res.statusCode = 403;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Akses ditolak. Pengaturan API hanya tersedia untuk Superadmin.' }));
+                                return [2 /*return*/];
+                            }
+                            if (!(req.method === 'GET')) return [3 /*break*/, 3];
+                            return [4 /*yield*/, resolveDevGasConfig()];
+                        case 2:
+                            cfg = _g.sent();
+                            res.statusCode = 200;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify(cfg));
+                            return [2 /*return*/];
+                        case 3:
+                            if (req.method !== 'POST') {
+                                res.statusCode = 405;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+                                return [2 /*return*/];
+                            }
+                            chunks = [];
+                            _g.label = 4;
+                        case 4:
+                            _g.trys.push([4, 9, 10, 15]);
+                            _a = true, req_3 = __asyncValues(req);
+                            _g.label = 5;
+                        case 5: return [4 /*yield*/, req_3.next()];
+                        case 6:
+                            if (!(req_3_1 = _g.sent(), _b = req_3_1.done, !_b)) return [3 /*break*/, 8];
+                            _d = req_3_1.value;
+                            _a = false;
+                            chunk = _d;
+                            chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+                            _g.label = 7;
+                        case 7:
+                            _a = true;
+                            return [3 /*break*/, 5];
+                        case 8: return [3 /*break*/, 15];
+                        case 9:
+                            e_3_1 = _g.sent();
+                            e_3 = { error: e_3_1 };
+                            return [3 /*break*/, 15];
+                        case 10:
+                            _g.trys.push([10, , 13, 14]);
+                            if (!(!_a && !_b && (_c = req_3.return))) return [3 /*break*/, 12];
+                            return [4 /*yield*/, _c.call(req_3)];
+                        case 11:
+                            _g.sent();
+                            _g.label = 12;
+                        case 12: return [3 /*break*/, 14];
+                        case 13:
+                            if (e_3) throw e_3.error;
+                            return [7 /*endfinally*/];
+                        case 14: return [7 /*endfinally*/];
+                        case 15:
+                            body = JSON.parse(Buffer.concat(chunks).toString());
+                            if (!(body.action === 'test')) return [3 /*break*/, 20];
+                            checked = validateDevGasUrl(String((_e = body.gasUrl) !== null && _e !== void 0 ? _e : ''));
+                            if (!checked.ok) {
+                                res.statusCode = 400;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: checked.error }));
+                                return [2 /*return*/];
+                            }
+                            startedAt = Date.now();
+                            controller_1 = new AbortController();
+                            timeout = setTimeout(function () { return controller_1.abort(); }, 25000);
+                            _g.label = 16;
+                        case 16:
+                            _g.trys.push([16, 19, , 20]);
+                            return [4 /*yield*/, fetch("".concat(checked.normalizedUrl, "?resource=employees"), { signal: controller_1.signal })];
+                        case 17:
+                            upstream = _g.sent();
+                            clearTimeout(timeout);
+                            if (!upstream.ok) {
+                                res.statusCode = 502;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: "Google Apps Script mengembalikan HTTP ".concat(upstream.status, ".") }));
+                                return [2 /*return*/];
+                            }
+                            return [4 /*yield*/, upstream.json()];
+                        case 18:
+                            data = _g.sent();
+                            if (!Array.isArray(data)) {
+                                res.statusCode = 502;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Format respon tidak sesuai kontrak endpoint ?resource=employees.' }));
+                                return [2 /*return*/];
+                            }
+                            res.statusCode = 200;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify({ ok: true, latencyMs: Date.now() - startedAt, sampleCount: data.length }));
+                            return [2 /*return*/];
+                        case 19:
+                            err_4 = _g.sent();
+                            clearTimeout(timeout);
+                            isAbort = err_4 instanceof Error && err_4.name === 'AbortError';
+                            res.statusCode = isAbort ? 504 : 502;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify({ error: isAbort ? 'Koneksi timeout setelah 25 detik.' : 'Gagal menghubungi Google Apps Script.' }));
+                            return [2 /*return*/];
+                        case 20:
+                            if (!supabaseUrl || !serviceRoleKey) {
+                                res.statusCode = 503;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'SUPABASE_SERVICE_ROLE_KEY belum diisi di file .env.' }));
+                                return [2 /*return*/];
+                            }
+                            return [4 /*yield*/, import('@supabase/supabase-js')];
+                        case 21:
+                            createClient = (_g.sent()).createClient;
+                            supaAdmin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+                            if (!(body.action === 'save')) return [3 /*break*/, 23];
+                            checked = validateDevGasUrl(String((_f = body.gasUrl) !== null && _f !== void 0 ? _f : ''));
+                            if (!checked.ok) {
+                                res.statusCode = 400;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: checked.error }));
+                                return [2 /*return*/];
+                            }
+                            now = new Date().toISOString();
+                            return [4 /*yield*/, supaAdmin.from('app_settings').upsert({ key: 'gas_url', value: checked.normalizedUrl, updated_by: auth.userId, updated_at: now }, { onConflict: 'key' })];
+                        case 22:
+                            error = (_g.sent()).error;
+                            if (error) {
+                                res.statusCode = 500;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Gagal menyimpan konfigurasi. Pastikan tabel app_settings sudah dibuat dari supabase/schema.sql.' }));
+                                return [2 /*return*/];
+                            }
+                            res.statusCode = 200;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify({
+                                gasUrl: checked.normalizedUrl,
+                                source: 'database',
+                                updatedAt: now,
+                                envFallbackConfigured: Boolean(gasUrl === null || gasUrl === void 0 ? void 0 : gasUrl.trim()),
+                                databaseStorageReady: true,
+                            }));
+                            return [2 /*return*/];
+                        case 23:
+                            if (!(body.action === 'reset')) return [3 /*break*/, 25];
+                            return [4 /*yield*/, supaAdmin.from('app_settings').delete().eq('key', 'gas_url')];
+                        case 24:
+                            error = (_g.sent()).error;
+                            if (error) {
+                                res.statusCode = 500;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Gagal mereset konfigurasi API.' }));
+                                return [2 /*return*/];
+                            }
+                            envFallback = (gasUrl === null || gasUrl === void 0 ? void 0 : gasUrl.trim()) || null;
+                            res.statusCode = 200;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify({
+                                gasUrl: envFallback,
+                                source: envFallback ? 'env' : 'none',
+                                updatedAt: null,
+                                envFallbackConfigured: Boolean(envFallback),
+                                databaseStorageReady: true,
+                            }));
+                            return [2 /*return*/];
+                        case 25:
+                            res.statusCode = 400;
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify({ error: 'Aksi tidak valid.' }));
+                            return [3 /*break*/, 27];
+                        case 26:
+                            err_5 = _g.sent();
+                            next(err_5);
+                            return [3 /*break*/, 27];
+                        case 27: return [2 /*return*/];
                     }
                 });
             }); });

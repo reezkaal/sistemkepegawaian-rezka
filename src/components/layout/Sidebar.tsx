@@ -8,6 +8,7 @@ import {
   FileText,
   Network,
   UserCog,
+  Settings2,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -53,6 +54,7 @@ export default function Sidebar({
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const canManageUsers = role === 'superadmin' || role === 'admin'
+  const isSuperadmin = role === 'superadmin'
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     if (!item.roles) return true
@@ -184,6 +186,33 @@ export default function Sidebar({
                     aria-hidden="true"
                   />
                   {!collapsed && <span>Kelola Pengguna</span>}
+                  {!collapsed && isActive && (
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary-foreground/85" aria-hidden="true" />
+                  )}
+                </>
+              )}
+            </NavLink>
+          )}
+
+          {isSuperadmin && (
+            <NavLink
+              to="/pengaturan-api"
+              onClick={onNavigate}
+              title={collapsed ? 'Pengaturan API' : undefined}
+              aria-label="Pengaturan API"
+              className={({ isActive }) => navLinkClass(isActive)}
+            >
+              {({ isActive }) => (
+                <>
+                  <Settings2
+                    className={cn(
+                      'shrink-0 transition-colors',
+                      collapsed ? 'h-5 w-5' : 'h-[18px] w-[18px]',
+                      isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {!collapsed && <span>Pengaturan API</span>}
                   {!collapsed && isActive && (
                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary-foreground/85" aria-hidden="true" />
                   )}

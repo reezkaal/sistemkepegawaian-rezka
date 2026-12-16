@@ -64,69 +64,90 @@ export default function Login() {
   }
 
   return (
-    <div className="app-canvas relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-10">
-      {/* Cahaya aurora atmosferik halus (tanpa dot-grid) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 65% 45% at 20% 10%, hsl(var(--primary) / 0.14), transparent 65%), ' +
-            'radial-gradient(ellipse 55% 45% at 85% 90%, hsl(var(--cyan) / 0.12), transparent 65%)',
-        }}
-      />
+    <div className="app-canvas relative flex min-h-dvh flex-col items-center justify-center overflow-x-hidden px-4 py-4 sm:py-6">
+      {/* Lapisan latar belakang terklip agar ornamen orbital tidak memicu scroll */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Cahaya aurora atmosferik halus (tanpa dot-grid) */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 65% 45% at 20% 10%, hsl(var(--primary) / 0.14), transparent 65%), ' +
+              'radial-gradient(ellipse 55% 45% at 85% 90%, hsl(var(--cyan) / 0.12), transparent 65%)',
+          }}
+        />
 
-      {/* Garis orbit tipis latar belakang */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1000 1000"
-        fill="none"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[920px] w-[920px] -translate-x-1/2 -translate-y-1/2 text-primary/[0.07] dark:text-sky-300/[0.07]"
-      >
-        <circle cx="500" cy="500" r="280" stroke="currentColor" strokeWidth="1" />
-        <circle cx="500" cy="500" r="390" stroke="currentColor" strokeWidth="1" />
-        <circle cx="500" cy="500" r="490" stroke="currentColor" strokeWidth="1" />
-      </svg>
+        {/* Ornamen lingkaran orbital & lintasan penerbangan senada Hero Dashboard */}
+        <svg
+          viewBox="0 0 1000 1000"
+          fill="none"
+          className="absolute left-1/2 top-1/2 h-[960px] w-[960px] -translate-x-1/2 -translate-y-1/2 text-primary/[0.12] dark:text-sky-300/[0.11]"
+        >
+          <circle cx="500" cy="500" r="280" stroke="currentColor" strokeWidth="1.2" strokeDasharray="6 8" />
+          <circle cx="500" cy="500" r="390" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="500" cy="500" r="490" stroke="currentColor" strokeWidth="1" strokeDasharray="4 8" />
+          <path
+            d="M165 650C310 510 520 350 820 260"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <circle cx="315" cy="520" r="5" fill="currentColor" />
+          <circle cx="660" cy="318" r="4" fill="currentColor" />
+          <path
+            d="M835 252L798 267L813 272L809 288L835 252Z"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
 
       {/* Tombol ganti tema di pojok kanan atas */}
-      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
+      <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-5">
         <ThemeToggle />
       </div>
 
       {/* Kontainer utama terpusat */}
-      <div className="relative z-10 w-full max-w-[420px]">
-        {/* Identitas instansi (tanpa pill bulat) */}
-        <div className="mb-7 flex flex-col items-center text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-card/90 p-2.5 shadow-card backdrop-blur-md">
+      <div className="relative z-10 w-full max-w-[410px]">
+        {/* Identitas instansi */}
+        <div className="mb-4 flex flex-col items-center text-center sm:mb-5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border/80 bg-card/90 p-2 shadow-card backdrop-blur-md sm:h-14 sm:w-14 sm:rounded-2xl">
             <img
               src="/logo-kemenhub.png"
               alt="Logo Kementerian Perhubungan Republik Indonesia"
               className="h-full w-full object-contain"
             />
           </div>
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
+          <p className="mt-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-primary">
             Kementerian Perhubungan RI
           </p>
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             SIMPEG PPSDMPU
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Pusat Pengembangan SDM Perhubungan Udara
           </p>
         </div>
 
-        {/* Kartu Login (tanpa pita gradasi warna-warni di atas) */}
-        <div className="rounded-2xl border border-border/85 bg-card/90 p-6 shadow-popover backdrop-blur-xl dark:bg-card/80 sm:p-8">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+        {/* Kartu Login dengan aksen tonal lembut di bagian atas */}
+        <div className="relative overflow-hidden rounded-2xl border border-border/85 bg-card/90 p-5 shadow-popover backdrop-blur-xl dark:bg-card/80 sm:p-6">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-cyan to-violet opacity-85"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/15 blur-2xl"
+          />
+          <div className="relative z-10 mb-4">
+            <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
               Masuk ke Akun
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Gunakan email, username, atau NIP Anda untuk melanjutkan.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
             {formError && (
               <div
                 role="alert"
@@ -137,7 +158,7 @@ export default function Login() {
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="username" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Email / Username / NIP
               </Label>
@@ -157,7 +178,7 @@ export default function Login() {
                   aria-invalid={Boolean(fieldErrors.username)}
                   aria-describedby={fieldErrors.username ? 'username-error' : undefined}
                   disabled={isSubmitting}
-                  className="h-11 rounded-xl border-border/90 bg-background/70 pl-10 transition-colors focus-visible:bg-background"
+                  className="h-10 rounded-xl border-border/90 bg-background/70 pl-10 transition-colors focus-visible:bg-background"
                 />
               </div>
               {fieldErrors.username && (
@@ -167,7 +188,7 @@ export default function Login() {
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Password
               </Label>
@@ -187,7 +208,7 @@ export default function Login() {
                   aria-invalid={Boolean(fieldErrors.password)}
                   aria-describedby={fieldErrors.password ? 'password-error' : undefined}
                   disabled={isSubmitting}
-                  className="h-11 rounded-xl border-border/90 bg-background/70 pl-10 pr-11 transition-colors focus-visible:bg-background"
+                  className="h-10 rounded-xl border-border/90 bg-background/70 pl-10 pr-11 transition-colors focus-visible:bg-background"
                 />
                 <button
                   type="button"
@@ -213,7 +234,7 @@ export default function Login() {
 
             <Button
               type="submit"
-              className="mt-2 h-11 w-full rounded-xl bg-gradient-to-r from-primary to-primary-hover text-sm font-semibold shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 active:scale-[0.99]"
+              className="mt-1 h-10 w-full rounded-xl bg-gradient-to-r from-primary to-primary-hover text-sm font-semibold shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30 active:scale-[0.99]"
               disabled={isSubmitting}
             >
               {isSubmitting ? (
@@ -244,7 +265,7 @@ export default function Login() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
+        <p className="mt-4 text-center text-[11px] leading-snug text-muted-foreground">
           Akses terbatas untuk pegawai PPSDMPU. Hubungi petugas apabila mengalami kendala login.
         </p>
       </div>

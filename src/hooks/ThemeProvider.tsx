@@ -20,14 +20,14 @@ function getSystemPrefersDark(): boolean {
 }
 
 function readStoredTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'system'
+  if (typeof window === 'undefined') return 'light'
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
+    if (stored === 'light' || stored === 'dark') return stored
   } catch {
-    // localStorage tidak tersedia — fallback ke system
+    // localStorage tidak tersedia — fallback ke preferensi OS sekali di awal
   }
-  return 'system'
+  return getSystemPrefersDark() ? 'dark' : 'light'
 }
 
 function applyThemeClass(resolved: 'light' | 'dark') {
@@ -36,22 +36,10 @@ function applyThemeClass(resolved: 'light' | 'dark') {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme())
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => getSystemPrefersDark())
-
-  // Pantau perubahan preferensi sistem (hanya relevan saat theme === 'system')
-  useEffect(() => {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches)
-    mql.addEventListener('change', handler)
-    return () => mql.removeEventListener('change', handler)
-  }, [])
-
-  const resolvedTheme: 'light' | 'dark' =
-    theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme
 
   useEffect(() => {
-    applyThemeClass(resolvedTheme)
-  }, [resolvedTheme])
+    applyThemeClass(theme)
+  }, [theme])
 
   const setTheme = (next: ThemeMode) => {
     setThemeState(next)
@@ -62,7 +50,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const value = useMemo(() => ({ theme, resolvedTheme, setTheme }), [theme, resolvedTheme])
+  const value = useMemo(
+    () => ({ theme, resolvedTheme: theme, setTheme }),
+    [theme],
+  )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

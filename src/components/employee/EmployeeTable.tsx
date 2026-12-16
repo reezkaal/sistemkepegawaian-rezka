@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { Users, ArrowUp, ArrowDown, ArrowUpDown, ArrowRight, LayoutGrid, Table2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 import type { EmployeeListItem } from '@/types/employee'
 import type { NamaSortDirection } from '@/hooks/useEmployeeList'
@@ -65,7 +66,13 @@ function EmployeeRowSkeleton() {
   return (
     <tr>
       {Array.from({ length: COLUMN_COUNT }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
+        <td
+          key={i}
+          className={cn(
+            'py-3',
+            i === 0 ? 'pl-4 pr-2.5' : i === COLUMN_COUNT - 1 ? 'pl-2.5 pr-4' : 'px-2.5',
+          )}
+        >
           <div className="h-4 w-full max-w-[10rem] animate-pulse rounded bg-accent" />
         </td>
       ))}
@@ -168,10 +175,7 @@ export default function EmployeeTable({
         )}
 
         {!isLoading && !error && items.length === 0 && (
-          <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-            <Users className="h-8 w-8" aria-hidden="true" />
-            <p className="text-sm">Data pegawai tidak ditemukan.</p>
-          </div>
+          <EmptyState icon={Users} title="Data pegawai tidak ditemukan." />
         )}
 
         {!isLoading && !error && items.length > 0 && (
@@ -243,11 +247,11 @@ export default function EmployeeTable({
       )}
 
       {/* Mode Tabel: selalu tampil di >= 768px, atau di HP saat memilih mode Tabel */}
-      <div className={cn('overflow-x-auto', mobileView === 'card' ? 'hidden md:block' : 'block')}>
-        <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+      <div className={cn('w-full overflow-x-auto', mobileView === 'card' ? 'hidden md:block' : 'block')}>
+        <table className="w-full min-w-[720px] border-collapse text-left text-sm lg:min-w-full">
         <thead>
-          <tr className="whitespace-nowrap border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <th scope="col" className="px-4 py-3">
+          <tr className="border-b border-border bg-muted/60 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <th scope="col" className="py-3 pl-4 pr-2.5">
               <button
                 type="button"
                 onClick={onToggleNamaSort}
@@ -260,22 +264,22 @@ export default function EmployeeTable({
                 <NamaSortIcon direction={namaSortDirection} />
               </button>
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-2.5 py-3">
               Jabatan
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-2.5 py-3">
               Golongan
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-2.5 py-3">
               Satker
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-2.5 py-3 leading-tight">
               Status Kepegawaian
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-2.5 py-3 leading-tight">
               Status Aktif
             </th>
-            <th scope="col" className="px-4 py-3 text-right">
+            <th scope="col" className="py-3 pl-2.5 pr-4 text-right">
               Aksi
             </th>
           </tr>
@@ -294,11 +298,8 @@ export default function EmployeeTable({
 
           {!isLoading && !error && items.length === 0 && (
             <tr>
-              <td colSpan={COLUMN_COUNT} className="px-4 py-10 text-center">
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <Users className="h-8 w-8" aria-hidden="true" />
-                  <p className="text-sm">Data pegawai tidak ditemukan.</p>
-                </div>
+              <td colSpan={COLUMN_COUNT} className="p-0">
+                <EmptyState icon={Users} title="Data pegawai tidak ditemukan." />
               </td>
             </tr>
           )}
@@ -315,8 +316,8 @@ export default function EmployeeTable({
                 key={`${employee.nip || 'no-nip'}-${employee.nama}-${employee.satker}`}
                 className="transition-colors odd:bg-card even:bg-muted/40 hover:bg-primary-soft/50"
               >
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
+                <td className="max-w-[230px] py-3 pl-4 pr-2.5">
+                  <div className="flex items-center gap-2.5">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${avatarTone(employee.statusKepegawaian)}`}
                       aria-hidden="true"
@@ -324,34 +325,46 @@ export default function EmployeeTable({
                       {getInitials(employee.nama)}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">{employee.nama}</p>
+                      <p className="truncate font-medium text-foreground" title={employee.nama}>
+                        {employee.nama}
+                      </p>
                       <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                         {employee.nip || 'NIP belum tercatat'}
                       </p>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-muted-foreground">{employee.jabatan ?? '-'}</td>
-                <td className="px-4 py-3 text-muted-foreground">{employee.golongan ?? '-'}</td>
-                <td className="px-4 py-3 text-muted-foreground">{employee.satker || '-'}</td>
-                <td className="px-4 py-3">
+                <td className="max-w-[210px] px-2.5 py-3 text-muted-foreground">
+                  <span className="line-clamp-2 leading-snug" title={employee.jabatan ?? undefined}>
+                    {employee.jabatan ?? '-'}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-2.5 py-3 text-muted-foreground">
+                  {employee.golongan ?? '-'}
+                </td>
+                <td className="max-w-[160px] px-2.5 py-3 text-muted-foreground">
+                  <span className="line-clamp-2 leading-snug" title={employee.satker || undefined}>
+                    {employee.satker || '-'}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-2.5 py-3">
                   <Badge tone={statusTone(employee.statusKepegawaian)}>
                     {displayStatus(employee.statusKepegawaian)}
                   </Badge>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-2.5 py-3">
                   <div className="flex flex-col items-start gap-1">
                     <Badge tone={employee.statusAktif ? 'success' : 'muted'}>
                       {employee.statusAktif ? 'Aktif' : 'Tidak Aktif'}
                     </Badge>
                     {formatAktifLabel(employee) && (
-                      <span className="max-w-[230px] text-[11px] leading-snug text-muted-foreground">
+                      <span className="max-w-[190px] text-[11px] leading-snug text-muted-foreground">
                         {formatAktifLabel(employee)}
                       </span>
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="whitespace-nowrap py-3 pl-2.5 pr-4 text-right">
                   <Button
                     type="button"
                     variant="outline"
