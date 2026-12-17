@@ -71,6 +71,30 @@ function getEnvFallbackUrl(): string | null {
 }
 
 /**
+ * Menyusun URL permintaan ke Web App Google Apps Script secara aman.
+ * Menyertakan parameter `token` dari env server-side `GAS_API_SECRET`
+ * apabila telah dikonfigurasi (tidak pernah dikirim ke browser).
+ */
+export function buildGasResourceUrl(
+  gasUrl: string,
+  resource: string,
+  extraParams?: Record<string, string>,
+): string {
+  const url = new URL(gasUrl)
+  url.searchParams.set('resource', resource)
+  if (extraParams) {
+    for (const [k, v] of Object.entries(extraParams)) {
+      url.searchParams.set(k, v)
+    }
+  }
+  const secret = process.env.GAS_API_SECRET?.trim()
+  if (secret) {
+    url.searchParams.set('token', secret)
+  }
+  return url.toString()
+}
+
+/**
  * Mengambil URL GAS aktif dari tabel `public.app_settings` di Supabase.
  * Jika tabel belum tersedia/kosong, fallback otomatis ke `GOOGLE_APPS_SCRIPT_URL`.
  */
@@ -238,7 +262,7 @@ export async function testGasWebAppConnection(
   const startedAt = Date.now()
 
   try {
-    const upstream = await fetch(`${checked.normalizedUrl}?resource=employees`, {
+    const upstream = await fetch(buildGasResourceUrl(checked.normalizedUrl, 'employees'), {
       signal: controller.signal,
     })
     clearTimeout(timeout)
@@ -289,7 +313,7 @@ export async function testGasWebAppConnection(
     return {
       ok: false,
       status: 502,
-      error: err instanceof Error ? `Gagal menghubungi URL: ${err.message}` : 'Gagal menghubungi Google Apps Script.',
+      error: 'Gagal menghubungi Google Apps Script. Periksa URL dan konfigurasi jaringan.',
     }
   }
 }

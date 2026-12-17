@@ -121,9 +121,39 @@ var CACHE_KEY = 'hris_all_data_v2';
  */
 var CACHE_TTL_SECONDS = 180;
 
+// === Autentikasi Shared Secret (Opsional — Wajib di Produksi) ===
+
+/**
+ * Validasi shared secret dari Script Properties (`GAS_API_SECRET`).
+ *
+ * Cara mengaktifkan di Google Apps Script:
+ * 1. Buka Project Settings (ikon gerigi) -> Script Properties -> Add script property
+ * 2. Property: GAS_API_SECRET | Value: <string acak panjang yang sama dengan env Vercel>
+ * 3. Deploy ulang Web App (New version).
+ *
+ * Apabila properti GAS_API_SECRET belum diisi, permintaan tetap diteruskan agar
+ * proses rollout tidak memutus aplikasi sebelum kedua sisi dikonfigurasi.
+ */
+function verifyApiToken_(e) {
+  var expected = PropertiesService.getScriptProperties().getProperty('GAS_API_SECRET');
+  if (!expected) return true;
+
+  var provided = e && e.parameter && e.parameter.token ? String(e.parameter.token) : '';
+  var maxLen = Math.max(expected.length, provided.length);
+  var diff = expected.length ^ provided.length;
+  for (var i = 0; i < maxLen; i++) {
+    diff |= (expected.charCodeAt(i) || 0) ^ (provided.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
 // === Entry Point ===
 
 function doGet(e) {
+  if (!verifyApiToken_(e)) {
+    return errorResponse_('Unauthorized: token API tidak valid atau tidak ditemukan.');
+  }
+
   var resource = e && e.parameter && e.parameter.resource;
   var forceRefresh = e && e.parameter && e.parameter.refresh === '1';
 

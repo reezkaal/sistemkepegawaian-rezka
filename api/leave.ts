@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './_lib/auth.js'
-import { resolveGasConfig } from './_lib/apiConfig.js'
+import { buildGasResourceUrl, resolveGasConfig } from './_lib/apiConfig.js'
 
 /**
  * GET /api/leave
@@ -33,7 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  const targetUrl = `${gasUrl}?resource=leave`
+  const targetUrl = buildGasResourceUrl(gasUrl, 'leave')
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)

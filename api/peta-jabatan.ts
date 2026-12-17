@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './_lib/auth.js'
-import { resolveGasConfig } from './_lib/apiConfig.js'
+import { buildGasResourceUrl, resolveGasConfig } from './_lib/apiConfig.js'
 
 /**
  * GET /api/peta-jabatan
@@ -38,7 +38,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   const forceRefresh = req.query.refresh === '1'
-  const targetUrl = `${gasUrl}?resource=peta-jabatan${forceRefresh ? '&refresh=1' : ''}`
+  const targetUrl = buildGasResourceUrl(
+    gasUrl,
+    'peta-jabatan',
+    forceRefresh ? { refresh: '1' } : undefined,
+  )
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)

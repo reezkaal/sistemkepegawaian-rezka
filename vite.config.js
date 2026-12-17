@@ -46,11 +46,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 // https://vitejs.dev/config/
 export default defineConfig(function (_a) {
+    var _b;
     var mode = _a.mode;
     // loadEnv dengan prefix '' membaca SEMUA env var (termasuk tanpa VITE_).
     // Ini berjalan di Node.js saat konfigurasi, BUKAN di browser — aman.
     var env = loadEnv(mode, process.cwd(), '');
     var gasUrl = env.GOOGLE_APPS_SCRIPT_URL;
+    var gasApiSecret = ((_b = env.GAS_API_SECRET) === null || _b === void 0 ? void 0 : _b.trim()) || '';
     var supabaseUrl = env.VITE_SUPABASE_URL;
     var serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
     var supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY;
@@ -169,7 +171,21 @@ export default defineConfig(function (_a) {
                     });
                 });
             }
-            function proxyToGas(resource) {
+            function buildDevGasUrl(baseGasUrl, resource, extraParams) {
+                var url = new URL(baseGasUrl);
+                url.searchParams.set('resource', resource);
+                if (extraParams) {
+                    for (var _i = 0, _a = Object.entries(extraParams); _i < _a.length; _i++) {
+                        var _b = _a[_i], k = _b[0], v = _b[1];
+                        url.searchParams.set(k, v);
+                    }
+                }
+                if (gasApiSecret) {
+                    url.searchParams.set('token', gasApiSecret);
+                }
+                return url.toString();
+            }
+            function proxyToGas(resource, extraParams) {
                 return __awaiter(this, void 0, void 0, function () {
                     var resolved, controller, timeout, upstream, data, err_1, isAbort, detail;
                     var _a;
@@ -189,7 +205,7 @@ export default defineConfig(function (_a) {
                                 _b.label = 2;
                             case 2:
                                 _b.trys.push([2, 5, , 6]);
-                                return [4 /*yield*/, fetch("".concat(resolved.gasUrl, "?resource=").concat(resource), {
+                                return [4 /*yield*/, fetch(buildDevGasUrl(resolved.gasUrl, resource, extraParams), {
                                         signal: controller.signal,
                                     })];
                             case 3:
@@ -371,6 +387,12 @@ export default defineConfig(function (_a) {
                                     res.end(auth.body);
                                     return [2 /*return*/];
                                 }
+                                if (auth.role !== 'superadmin' && auth.role !== 'admin') {
+                                    res.statusCode = 403;
+                                    res.setHeader('Content-Type', 'application/json');
+                                    res.end(JSON.stringify({ error: 'Akses ditolak. Fitur Persuratan hanya untuk Superadmin dan Admin.' }));
+                                    return [2 /*return*/];
+                                }
                                 return [4 /*yield*/, proxyToGas('persuratan')];
                             case 1:
                                 _a = _b.sent(), status = _a.status, body = _a.body;
@@ -405,7 +427,7 @@ export default defineConfig(function (_a) {
                                 }
                                 reqUrl = (_b = req.url) !== null && _b !== void 0 ? _b : '';
                                 forceRefresh = reqUrl.includes('refresh=1');
-                                return [4 /*yield*/, proxyToGas(forceRefresh ? 'peta-jabatan&refresh=1' : 'peta-jabatan')];
+                                return [4 /*yield*/, proxyToGas('peta-jabatan', forceRefresh ? { refresh: '1' } : undefined)];
                             case 1:
                                 _a = _c.sent(), status = _a.status, body = _a.body;
                                 res.statusCode = status;
@@ -419,7 +441,7 @@ export default defineConfig(function (_a) {
             });
             // Dev proxy untuk /api/auth/create-user
             server.middlewares.use('/api/auth/create-user', function (req, res, next) { return __awaiter(_this, void 0, void 0, function () {
-                var chunks, chunk, e_1_1, body, authHeader, createClient, callerToken, supabaseAnon, _a, callerUser, authErr, supaAdmin, profile, callerRole, email, password, nama, nip, role, _b, newUser, createErr, status_1, err_2;
+                var chunks, chunk, e_1_1, body, authHeader, createClient, callerToken, supabaseAnon, _a, callerUser, authErr, supaAdmin, profile, callerRole, email, password, nama, nip, role, _b, newUser, createErr, status_1, upsertErr, err_2;
                 var _c, req_1, req_1_1;
                 var _d, e_1, _e, _f;
                 return __generator(this, function (_g) {
@@ -521,10 +543,10 @@ export default defineConfig(function (_a) {
                                 res.end(JSON.stringify({ error: 'Field wajib tidak lengkap.' }));
                                 return [2 /*return*/];
                             }
-                            if (callerRole === 'admin' && role === 'superadmin') {
+                            if (callerRole === 'admin' && role !== 'user') {
                                 res.statusCode = 403;
                                 res.setHeader('Content-Type', 'application/json');
-                                res.end(JSON.stringify({ error: 'Admin tidak dapat membuat Superadmin.' }));
+                                res.end(JSON.stringify({ error: 'Hanya Superadmin yang dapat membuat akun Admin atau Superadmin.' }));
                                 return [2 /*return*/];
                             }
                             return [4 /*yield*/, supaAdmin.auth.admin.createUser({
@@ -543,9 +565,17 @@ export default defineConfig(function (_a) {
                                 return [2 /*return*/];
                             }
                             if (!newUser.user) return [3 /*break*/, 19];
-                            return [4 /*yield*/, supaAdmin.from('profiles').update({ role: role, nama: nama, nip: nip || null }).eq('id', newUser.user.id)];
+                            return [4 /*yield*/, supaAdmin
+                                    .from('profiles')
+                                    .upsert({ id: newUser.user.id, role: role, nama: nama.trim(), nip: (nip === null || nip === void 0 ? void 0 : nip.trim()) || null }, { onConflict: 'id' })];
                         case 18:
-                            _g.sent();
+                            upsertErr = (_g.sent()).error;
+                            if (upsertErr) {
+                                res.statusCode = 500;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Gagal menyimpan profil/role pengguna.' }));
+                                return [2 /*return*/];
+                            }
                             _g.label = 19;
                         case 19:
                             res.statusCode = 201;
@@ -674,17 +704,23 @@ export default defineConfig(function (_a) {
                         case 17:
                             targetProfile = (_f.sent()).data;
                             targetRole = targetProfile === null || targetProfile === void 0 ? void 0 : targetProfile.role;
-                            if (callerRole === 'admin' && targetRole === 'superadmin') {
+                            if (callerRole === 'admin' && targetRole !== 'user') {
                                 res.statusCode = 403;
                                 res.setHeader('Content-Type', 'application/json');
-                                res.end(JSON.stringify({ error: 'Admin tidak dapat mengelola Superadmin.' }));
+                                res.end(JSON.stringify({ error: 'Hanya Superadmin yang memiliki izin untuk mengelola akun Admin atau Superadmin.' }));
                                 return [2 /*return*/];
                             }
                             if (!(action === 'update')) return [3 /*break*/, 20];
-                            if (callerRole === 'admin' && role === 'superadmin') {
+                            if (callerRole === 'admin' && role !== 'user') {
                                 res.statusCode = 403;
                                 res.setHeader('Content-Type', 'application/json');
-                                res.end(JSON.stringify({ error: 'Admin tidak dapat menetapkan role Superadmin.' }));
+                                res.end(JSON.stringify({ error: 'Hanya Superadmin yang dapat menetapkan role Admin atau Superadmin.' }));
+                                return [2 /*return*/];
+                            }
+                            if (userId === callerUser.id && role !== targetRole) {
+                                res.statusCode = 400;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ error: 'Anda tidak dapat mengubah role akun Anda sendiri.' }));
                                 return [2 /*return*/];
                             }
                             return [4 /*yield*/, supaAdmin.from('profiles').update({
@@ -761,17 +797,17 @@ export default defineConfig(function (_a) {
             }); });
             // Dev proxy untuk /api/settings/api-config
             server.middlewares.use('/api/settings/api-config', function (req, res, next) { return __awaiter(_this, void 0, void 0, function () {
-                var auth, cfg, chunks, chunk, e_3_1, body, checked, startedAt, controller_1, timeout, upstream, data, err_4, isAbort, createClient, supaAdmin, checked, now, error, error, envFallback, err_5;
+                var auth, cfg, chunks, chunk, e_3_1, body, checked, startedAt, controller_1, timeout, upstream, data, msg, err_4, isAbort, createClient, supaAdmin, checked, now, error, error, envFallback, err_5;
                 var _a, req_3, req_3_1;
                 var _b, e_3, _c, _d;
-                var _e, _f;
-                return __generator(this, function (_g) {
-                    switch (_g.label) {
+                var _e, _f, _g;
+                return __generator(this, function (_h) {
+                    switch (_h.label) {
                         case 0:
-                            _g.trys.push([0, 26, , 27]);
+                            _h.trys.push([0, 26, , 27]);
                             return [4 /*yield*/, verifyDevCaller(req.headers.authorization)];
                         case 1:
-                            auth = _g.sent();
+                            auth = _h.sent();
                             if (!auth.ok) {
                                 res.statusCode = auth.status;
                                 res.setHeader('Content-Type', 'application/json');
@@ -787,7 +823,7 @@ export default defineConfig(function (_a) {
                             if (!(req.method === 'GET')) return [3 /*break*/, 3];
                             return [4 /*yield*/, resolveDevGasConfig()];
                         case 2:
-                            cfg = _g.sent();
+                            cfg = _h.sent();
                             res.statusCode = 200;
                             res.setHeader('Content-Type', 'application/json');
                             res.end(JSON.stringify(cfg));
@@ -800,34 +836,34 @@ export default defineConfig(function (_a) {
                                 return [2 /*return*/];
                             }
                             chunks = [];
-                            _g.label = 4;
+                            _h.label = 4;
                         case 4:
-                            _g.trys.push([4, 9, 10, 15]);
+                            _h.trys.push([4, 9, 10, 15]);
                             _a = true, req_3 = __asyncValues(req);
-                            _g.label = 5;
+                            _h.label = 5;
                         case 5: return [4 /*yield*/, req_3.next()];
                         case 6:
-                            if (!(req_3_1 = _g.sent(), _b = req_3_1.done, !_b)) return [3 /*break*/, 8];
+                            if (!(req_3_1 = _h.sent(), _b = req_3_1.done, !_b)) return [3 /*break*/, 8];
                             _d = req_3_1.value;
                             _a = false;
                             chunk = _d;
                             chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-                            _g.label = 7;
+                            _h.label = 7;
                         case 7:
                             _a = true;
                             return [3 /*break*/, 5];
                         case 8: return [3 /*break*/, 15];
                         case 9:
-                            e_3_1 = _g.sent();
+                            e_3_1 = _h.sent();
                             e_3 = { error: e_3_1 };
                             return [3 /*break*/, 15];
                         case 10:
-                            _g.trys.push([10, , 13, 14]);
+                            _h.trys.push([10, , 13, 14]);
                             if (!(!_a && !_b && (_c = req_3.return))) return [3 /*break*/, 12];
                             return [4 /*yield*/, _c.call(req_3)];
                         case 11:
-                            _g.sent();
-                            _g.label = 12;
+                            _h.sent();
+                            _h.label = 12;
                         case 12: return [3 /*break*/, 14];
                         case 13:
                             if (e_3) throw e_3.error;
@@ -846,12 +882,12 @@ export default defineConfig(function (_a) {
                             startedAt = Date.now();
                             controller_1 = new AbortController();
                             timeout = setTimeout(function () { return controller_1.abort(); }, 25000);
-                            _g.label = 16;
+                            _h.label = 16;
                         case 16:
-                            _g.trys.push([16, 19, , 20]);
-                            return [4 /*yield*/, fetch("".concat(checked.normalizedUrl, "?resource=employees"), { signal: controller_1.signal })];
+                            _h.trys.push([16, 19, , 20]);
+                            return [4 /*yield*/, fetch(buildDevGasUrl(checked.normalizedUrl, 'employees'), { signal: controller_1.signal })];
                         case 17:
-                            upstream = _g.sent();
+                            upstream = _h.sent();
                             clearTimeout(timeout);
                             if (!upstream.ok) {
                                 res.statusCode = 502;
@@ -861,11 +897,14 @@ export default defineConfig(function (_a) {
                             }
                             return [4 /*yield*/, upstream.json()];
                         case 18:
-                            data = _g.sent();
+                            data = _h.sent();
                             if (!Array.isArray(data)) {
+                                msg = data && typeof data === 'object' && 'message' in data
+                                    ? String((_f = data.message) !== null && _f !== void 0 ? _f : 'Script mengembalikan error.')
+                                    : 'Format respon tidak sesuai kontrak endpoint ?resource=employees.';
                                 res.statusCode = 502;
                                 res.setHeader('Content-Type', 'application/json');
-                                res.end(JSON.stringify({ error: 'Format respon tidak sesuai kontrak endpoint ?resource=employees.' }));
+                                res.end(JSON.stringify({ error: msg }));
                                 return [2 /*return*/];
                             }
                             res.statusCode = 200;
@@ -873,7 +912,7 @@ export default defineConfig(function (_a) {
                             res.end(JSON.stringify({ ok: true, latencyMs: Date.now() - startedAt, sampleCount: data.length }));
                             return [2 /*return*/];
                         case 19:
-                            err_4 = _g.sent();
+                            err_4 = _h.sent();
                             clearTimeout(timeout);
                             isAbort = err_4 instanceof Error && err_4.name === 'AbortError';
                             res.statusCode = isAbort ? 504 : 502;
@@ -889,10 +928,10 @@ export default defineConfig(function (_a) {
                             }
                             return [4 /*yield*/, import('@supabase/supabase-js')];
                         case 21:
-                            createClient = (_g.sent()).createClient;
+                            createClient = (_h.sent()).createClient;
                             supaAdmin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
                             if (!(body.action === 'save')) return [3 /*break*/, 23];
-                            checked = validateDevGasUrl(String((_f = body.gasUrl) !== null && _f !== void 0 ? _f : ''));
+                            checked = validateDevGasUrl(String((_g = body.gasUrl) !== null && _g !== void 0 ? _g : ''));
                             if (!checked.ok) {
                                 res.statusCode = 400;
                                 res.setHeader('Content-Type', 'application/json');
@@ -902,7 +941,7 @@ export default defineConfig(function (_a) {
                             now = new Date().toISOString();
                             return [4 /*yield*/, supaAdmin.from('app_settings').upsert({ key: 'gas_url', value: checked.normalizedUrl, updated_by: auth.userId, updated_at: now }, { onConflict: 'key' })];
                         case 22:
-                            error = (_g.sent()).error;
+                            error = (_h.sent()).error;
                             if (error) {
                                 res.statusCode = 500;
                                 res.setHeader('Content-Type', 'application/json');
@@ -923,7 +962,7 @@ export default defineConfig(function (_a) {
                             if (!(body.action === 'reset')) return [3 /*break*/, 25];
                             return [4 /*yield*/, supaAdmin.from('app_settings').delete().eq('key', 'gas_url')];
                         case 24:
-                            error = (_g.sent()).error;
+                            error = (_h.sent()).error;
                             if (error) {
                                 res.statusCode = 500;
                                 res.setHeader('Content-Type', 'application/json');
@@ -947,7 +986,7 @@ export default defineConfig(function (_a) {
                             res.end(JSON.stringify({ error: 'Aksi tidak valid.' }));
                             return [3 /*break*/, 27];
                         case 26:
-                            err_5 = _g.sent();
+                            err_5 = _h.sent();
                             next(err_5);
                             return [3 /*break*/, 27];
                         case 27: return [2 /*return*/];

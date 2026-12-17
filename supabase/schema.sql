@@ -57,20 +57,31 @@ CREATE POLICY "Allow read own or admin read all profiles"
 DROP POLICY IF EXISTS "Allow user update own profile" ON public.profiles;
 
 -- 6. Trigger Otomatis saat Akun Dibuat di auth.users
+-- Role SELALU dipaksa 'user' di trigger (tidak mempercayai raw_user_meta_data yang
+-- bisa diisi bebas oleh client jika public sign-up aktif). Promosi ke admin/superadmin
+-- hanya dilakukan oleh API server-side (service_role) di api/auth/create-user.ts.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, nip, nama, role)
   VALUES (
     new.id,
-    new.raw_user_meta_data->>'nip',
-    COALESCE(new.raw_user_meta_data->>'nama', new.raw_user_meta_data->>'displayName', split_part(new.email, '@', 1)),
-    COALESCE((new.raw_user_meta_data->>'role')::public.app_role, 'user'::public.app_role)
+    NULLIF(btrim(COALESCE(new.raw_user_meta_data->>'nip', '')), ''),
+    COALESCE(
+      NULLIF(btrim(COALESCE(new.raw_user_meta_data->>'nama', '')), ''),
+      NULLIF(btrim(COALESCE(new.raw_user_meta_data->>'displayName', '')), ''),
+      split_part(new.email, '@', 1)
+    ),
+    'user'::public.app_role
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN new;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created

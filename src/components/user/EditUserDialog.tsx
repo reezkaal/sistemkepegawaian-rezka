@@ -29,7 +29,8 @@ export default function EditUserDialog({
   onOpenChange,
   onSuccess,
 }: EditUserDialogProps) {
-  const { role: callerRole } = useAuth()
+  const { user: currentUser, role: callerRole } = useAuth()
+  const isEditingSelf = Boolean(user && currentUser && user.id === currentUser.id)
   const [nama, setNama] = useState('')
   const [nip, setNip] = useState('')
   const [role, setRole] = useState<UserRole>('user')
@@ -85,7 +86,6 @@ export default function EditUserDialog({
       ]
       : [
         { value: 'user', label: 'User' },
-        { value: 'admin', label: 'Admin' },
       ]
 
   return (
@@ -151,7 +151,7 @@ export default function EditUserDialog({
                 id="edit-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isEditingSelf}
               >
                 {roleOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -159,6 +159,11 @@ export default function EditUserDialog({
                   </option>
                 ))}
               </Select>
+              {isEditingSelf && (
+                <p className="text-[11px] text-muted-foreground">
+                  Role akun sendiri tidak dapat diubah di sini.
+                </p>
+              )}
             </div>
 
             <DialogFooter>

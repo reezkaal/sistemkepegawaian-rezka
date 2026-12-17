@@ -107,7 +107,7 @@ export default function AddUserDialog({ open, onOpenChange, onSuccess }: AddUser
     }
   }
 
-  // Role options berdasarkan role caller
+  // Role options berdasarkan role caller (hanya Superadmin yang bisa membuat Admin/Superadmin)
   const roleOptions: { value: UserRole; label: string }[] =
     callerRole === 'superadmin'
       ? [
@@ -117,7 +117,6 @@ export default function AddUserDialog({ open, onOpenChange, onSuccess }: AddUser
       ]
       : [
         { value: 'user', label: 'User' },
-        { value: 'admin', label: 'Admin' },
       ]
 
   return (

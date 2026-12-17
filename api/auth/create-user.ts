@@ -81,7 +81,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   // 4. Validasi payload
-  const { email, password, nama, nip, role } = req.body as CreateUserPayload
+  if (!req.body || typeof req.body !== 'object') {
+    res.status(400).json({ error: 'Body permintaan tidak valid.' })
+    return
+  }
+  const { email, password, nama, nip, role } = req.body as Partial<CreateUserPayload>
 
   if (!email || !password || !nama || !role) {
     res.status(400).json({ error: 'Field email, password, nama, dan role wajib diisi.' })
@@ -99,9 +103,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  // 5. Admin tidak boleh membuat superadmin
-  if (callerRole === 'admin' && role === 'superadmin') {
-    res.status(403).json({ error: 'Admin tidak dapat membuat akun Superadmin.' })
+  // 5. Hanya Superadmin yang boleh membuat akun Admin atau Superadmin
+  if (callerRole === 'admin' && role !== 'user') {
+    res.status(403).json({ error: 'Hanya Superadmin yang dapat membuat akun Admin atau Superadmin.' })
     return
   }
 
@@ -130,15 +134,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return
     }
 
-    // 7. Update profile yang dibuat oleh trigger (set role dan nip yang benar)
+    // 7. Pastikan profile tersimpan dengan role dan nip resmi (trigger selalu default ke 'user')
     const { error: updateError } = await supabaseAdmin
       .from('profiles')
-      .update({ role, nama, nip: nip || null })
-      .eq('id', newUser.user.id)
+      .upsert(
+        { id: newUser.user.id, role, nama: nama.trim(), nip: nip?.trim() || null },
+        { onConflict: 'id' },
+      )
 
     if (updateError) {
-      console.error('[api/auth/create-user] Profile update error:', updateError.message)
-      // User sudah dibuat di auth.users, profile akan punya default dari trigger
+      console.error('[api/auth/create-user] Profile upsert error:', updateError.message)
+      res.status(500).json({ error: 'Akun dibuat tetapi gagal menyimpan profil/role. Silakan periksa tabel profiles.' })
+      return
     }
 
     res.status(201).json({

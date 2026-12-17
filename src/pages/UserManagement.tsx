@@ -160,9 +160,8 @@ export default function UserManagement() {
             <div className="divide-y divide-border">
               {users.map((u) => {
                 const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.user
-                const isSuperadmin = u.role === 'superadmin'
                 const isCurrent = u.id === currentUser?.id
-                const canManage = currentUser?.role === 'superadmin' || !isSuperadmin
+                const canManage = currentUser?.role === 'superadmin' || u.role === 'user'
 
                 return (
                   <div
@@ -280,9 +279,8 @@ export default function UserManagement() {
               ) : (
                 users.map((u) => {
                   const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.user
-                  const isSuperadmin = u.role === 'superadmin'
                   const isCurrent = u.id === currentUser?.id
-                  const canManage = currentUser?.role === 'superadmin' || !isSuperadmin
+                  const canManage = currentUser?.role === 'superadmin' || u.role === 'user'
 
                   return (
                     <tr

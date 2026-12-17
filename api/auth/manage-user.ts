@@ -75,7 +75,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  const { action, userId, nama, nip, role, newPassword } = req.body as ManageUserPayload
+  if (!req.body || typeof req.body !== 'object') {
+    res.status(400).json({ error: 'Body permintaan tidak valid.' })
+    return
+  }
+  const { action, userId, nama, nip, role, newPassword } = req.body as Partial<ManageUserPayload>
 
   if (!action || !userId) {
     res.status(400).json({ error: 'Parameter action dan userId wajib diisi.' })
@@ -96,15 +100,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const targetRole = targetProfile.role as string
 
-  // 4. Pembatasan Hak Akses: Admin tidak boleh mengubah/mereset/menghapus Superadmin
-  if (callerRole === 'admin' && targetRole === 'superadmin') {
-    res.status(403).json({ error: 'Admin tidak memiliki izin untuk mengelola akun Superadmin.' })
+  // 4. Pembatasan Hak Akses: Hanya Superadmin yang boleh mengelola akun Admin & Superadmin
+  if (callerRole === 'admin' && targetRole !== 'user') {
+    res.status(403).json({ error: 'Hanya Superadmin yang memiliki izin untuk mengelola akun Admin atau Superadmin.' })
     return
   }
 
-  // Admin tidak boleh menaikkan role target menjadi superadmin
-  if (callerRole === 'admin' && role === 'superadmin') {
-    res.status(403).json({ error: 'Admin tidak dapat menetapkan role Superadmin.' })
+  // Admin tidak boleh menaikkan role target menjadi admin atau superadmin
+  if (callerRole === 'admin' && role && role !== 'user') {
+    res.status(403).json({ error: 'Hanya Superadmin yang dapat menetapkan role Admin atau Superadmin.' })
     return
   }
 
@@ -120,6 +124,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         const validRoles = ['superadmin', 'admin', 'user']
         if (!validRoles.includes(role)) {
           res.status(400).json({ error: 'Role tidak valid.' })
+          return
+        }
+
+        // Cegah mengubah role akun sendiri (mis. Superadmin tidak sengaja menurunkan diri sendiri)
+        if (userId === callerUser.id && role !== targetRole) {
+          res.status(400).json({ error: 'Anda tidak dapat mengubah role akun Anda sendiri.' })
           return
         }
 

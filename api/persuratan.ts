@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './_lib/auth.js'
-import { resolveGasConfig } from './_lib/apiConfig.js'
+import { buildGasResourceUrl, resolveGasConfig } from './_lib/apiConfig.js'
 
 /**
  * GET /api/persuratan
@@ -26,6 +26,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
+  if (auth.role !== 'superadmin' && auth.role !== 'admin') {
+    res.status(403).json({ error: 'Akses ditolak. Fitur Persuratan hanya untuk Superadmin dan Admin.' })
+    return
+  }
+
   const { gasUrl } = await resolveGasConfig()
   if (!gasUrl) {
     console.error('[api/persuratan] URL Google Apps Script belum dikonfigurasi.')
@@ -33,7 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  const targetUrl = `${gasUrl}?resource=persuratan`
+  const targetUrl = buildGasResourceUrl(gasUrl, 'persuratan')
 
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -54,6 +59,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     } catch {
       console.error('[api/persuratan] Response dari GAS bukan JSON valid.')
       res.status(502).json({ error: 'Format response tidak valid dari sumber data.' })
+      return
+    }
+
+    if (!Array.isArray(data)) {
+      const msg =
+        data && typeof data === 'object' && 'message' in data
+          ? String((data as { message?: unknown }).message ?? 'Sumber data mengembalikan error.')
+          : 'Format response tidak valid dari sumber data.'
+      console.error('[api/persuratan] GAS mengembalikan non-array:', msg)
+      res.status(502).json({ error: msg })
       return
     }
 

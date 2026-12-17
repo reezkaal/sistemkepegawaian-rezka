@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
   // Ini berjalan di Node.js saat konfigurasi, BUKAN di browser — aman.
   const env = loadEnv(mode, process.cwd(), '')
   const gasUrl = env.GOOGLE_APPS_SCRIPT_URL
+  const gasApiSecret = env.GAS_API_SECRET?.trim() || ''
   const supabaseUrl = env.VITE_SUPABASE_URL
   const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY
   const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY
@@ -112,7 +113,21 @@ export default defineConfig(({ mode }) => {
         }
       }
 
-      async function proxyToGas(resource: string): Promise<{ status: number; body: string }> {
+      function buildDevGasUrl(baseGasUrl: string, resource: string, extraParams?: Record<string, string>): string {
+        const url = new URL(baseGasUrl)
+        url.searchParams.set('resource', resource)
+        if (extraParams) {
+          for (const [k, v] of Object.entries(extraParams)) {
+            url.searchParams.set(k, v)
+          }
+        }
+        if (gasApiSecret) {
+          url.searchParams.set('token', gasApiSecret)
+        }
+        return url.toString()
+      }
+
+      async function proxyToGas(resource: string, extraParams?: Record<string, string>): Promise<{ status: number; body: string }> {
         const resolved = await resolveDevGasConfig()
         if (!resolved.gasUrl) {
           return {
@@ -127,7 +142,7 @@ export default defineConfig(({ mode }) => {
         try {
           // fetch() Node.js: redirect: 'follow' adalah default.
           // GAS 302 diselesaikan di sini — tidak diteruskan ke browser.
-          const upstream = await fetch(`${resolved.gasUrl}?resource=${resource}`, {
+          const upstream = await fetch(buildDevGasUrl(resolved.gasUrl, resource, extraParams), {
             signal: controller.signal,
           })
           clearTimeout(timeout)
@@ -272,6 +287,12 @@ export default defineConfig(({ mode }) => {
               res.end(auth.body)
               return
             }
+            if (auth.role !== 'superadmin' && auth.role !== 'admin') {
+              res.statusCode = 403
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'Akses ditolak. Fitur Persuratan hanya untuk Superadmin dan Admin.' }))
+              return
+            }
             const { status, body } = await proxyToGas('persuratan')
             res.statusCode = status
             res.setHeader('Content-Type', 'application/json')
@@ -298,7 +319,8 @@ export default defineConfig(({ mode }) => {
             const reqUrl = (req as { url?: string }).url ?? ''
             const forceRefresh = reqUrl.includes('refresh=1')
             const { status, body } = await proxyToGas(
-              forceRefresh ? 'peta-jabatan&refresh=1' : 'peta-jabatan',
+              'peta-jabatan',
+              forceRefresh ? { refresh: '1' } : undefined,
             )
             res.statusCode = status
             res.setHeader('Content-Type', 'application/json')
@@ -379,10 +401,10 @@ export default defineConfig(({ mode }) => {
               res.end(JSON.stringify({ error: 'Field wajib tidak lengkap.' }))
               return
             }
-            if (callerRole === 'admin' && role === 'superadmin') {
+            if (callerRole === 'admin' && role !== 'user') {
               res.statusCode = 403
               res.setHeader('Content-Type', 'application/json')
-              res.end(JSON.stringify({ error: 'Admin tidak dapat membuat Superadmin.' }))
+              res.end(JSON.stringify({ error: 'Hanya Superadmin yang dapat membuat akun Admin atau Superadmin.' }))
               return
             }
 
@@ -402,7 +424,15 @@ export default defineConfig(({ mode }) => {
             }
 
             if (newUser.user) {
-              await supaAdmin.from('profiles').update({ role, nama, nip: nip || null }).eq('id', newUser.user.id)
+              const { error: upsertErr } = await supaAdmin
+                .from('profiles')
+                .upsert({ id: newUser.user.id, role, nama: nama.trim(), nip: nip?.trim() || null }, { onConflict: 'id' })
+              if (upsertErr) {
+                res.statusCode = 500
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Gagal menyimpan profil/role pengguna.' }))
+                return
+              }
             }
 
             res.statusCode = 201
@@ -493,18 +523,24 @@ export default defineConfig(({ mode }) => {
             const { data: targetProfile } = await supaAdmin.from('profiles').select('role').eq('id', userId).single()
             const targetRole = targetProfile?.role as string
 
-            if (callerRole === 'admin' && targetRole === 'superadmin') {
+            if (callerRole === 'admin' && targetRole !== 'user') {
               res.statusCode = 403
               res.setHeader('Content-Type', 'application/json')
-              res.end(JSON.stringify({ error: 'Admin tidak dapat mengelola Superadmin.' }))
+              res.end(JSON.stringify({ error: 'Hanya Superadmin yang memiliki izin untuk mengelola akun Admin atau Superadmin.' }))
               return
             }
 
             if (action === 'update') {
-              if (callerRole === 'admin' && role === 'superadmin') {
+              if (callerRole === 'admin' && role !== 'user') {
                 res.statusCode = 403
                 res.setHeader('Content-Type', 'application/json')
-                res.end(JSON.stringify({ error: 'Admin tidak dapat menetapkan role Superadmin.' }))
+                res.end(JSON.stringify({ error: 'Hanya Superadmin yang dapat menetapkan role Admin atau Superadmin.' }))
+                return
+              }
+              if (userId === callerUser.id && role !== targetRole) {
+                res.statusCode = 400
+                res.setHeader('Content-Type', 'application/json')
+                res.end(JSON.stringify({ error: 'Anda tidak dapat mengubah role akun Anda sendiri.' }))
                 return
               }
 
@@ -627,7 +663,7 @@ export default defineConfig(({ mode }) => {
               const controller = new AbortController()
               const timeout = setTimeout(() => controller.abort(), 25_000)
               try {
-                const upstream = await fetch(`${checked.normalizedUrl}?resource=employees`, { signal: controller.signal })
+                const upstream = await fetch(buildDevGasUrl(checked.normalizedUrl, 'employees'), { signal: controller.signal })
                 clearTimeout(timeout)
                 if (!upstream.ok) {
                   res.statusCode = 502
@@ -637,9 +673,13 @@ export default defineConfig(({ mode }) => {
                 }
                 const data: unknown = await upstream.json()
                 if (!Array.isArray(data)) {
+                  const msg =
+                    data && typeof data === 'object' && 'message' in data
+                      ? String((data as { message?: unknown }).message ?? 'Script mengembalikan error.')
+                      : 'Format respon tidak sesuai kontrak endpoint ?resource=employees.'
                   res.statusCode = 502
                   res.setHeader('Content-Type', 'application/json')
-                  res.end(JSON.stringify({ error: 'Format respon tidak sesuai kontrak endpoint ?resource=employees.' }))
+                  res.end(JSON.stringify({ error: msg }))
                   return
                 }
                 res.statusCode = 200

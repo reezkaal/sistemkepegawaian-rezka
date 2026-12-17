@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { verifyCaller } from './auth.js'
-import { resolveGasConfig } from './apiConfig.js'
+import { buildGasResourceUrl, resolveGasConfig } from './apiConfig.js'
 
 const TIMEOUT_MS = 60_000
 
@@ -32,7 +32,7 @@ export async function handleGasEmployeesProxy(
     return
   }
 
-  const targetUrl = `${gasUrl}?resource=${resource}`
+  const targetUrl = buildGasResourceUrl(gasUrl, resource)
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
 
